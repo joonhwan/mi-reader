@@ -64,7 +64,11 @@ html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 .hljs-type, .hljs-built_in, .hljs-attr, .hljs-attribute, .hljs-variable { color: var(--hl-type); }
 
 /* 주소의 줄로 갔을 때 잠깐 보인다. 선택(파랑), 메모(노랑)와 다른 색이어야 한다. */
-::highlight(mi-target) { background-color: var(--target); }
+::highlight(mi-target) { background-color: color-mix(in srgb, var(--target) var(--mi-fade), transparent); }
+/* ::highlight 에는 애니메이션을 걸 수 없다. 글자를 감싼 요소에서 값을 움직이면 표시가 그 값을 따라간다. */
+@property --mi-fade { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
+@keyframes mi-fade { to { --mi-fade: 0%; } }
+.mi-arrived { animation: mi-fade .8s 2s ease-out forwards; }
 ::highlight(mi-memo) { background-color: var(--memo); }
 ::highlight(mi-pending) { background-color: var(--pending); }
 

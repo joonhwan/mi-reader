@@ -14,8 +14,9 @@ superpowers 의 brainstorming 스킬로 진행하던 중이다.
 - [x] 설계 문서 작성: `docs/superpowers/specs/2026-12-26-mi-reader-design.md`
 - [x] 설계 문서 사용자 승인
 - [x] 구현 계획 작성: `docs/superpowers/plans/2026-12-26-mi-reader.md`
-- [x] 구현 (`feat/mi-reader` 브랜치)
-- [ ] **사용자의 Chrome 과 회사 PC 에서 확인. 여기서 이어간다**
+- [x] 구현
+- [x] 사용자의 Chrome 에서 열기와 Ctrl+클릭으로 줄에 가기 확인
+- [ ] **회사 PC 에서 압축해제된 확장을 올릴 수 있는지 확인. 여기서 이어간다**
 
 결정된 내용은 설계 문서가 기준이다. 아래는 거기까지 온 과정이다.
 
@@ -101,6 +102,5 @@ superpowers 의 brainstorming 스킬로 진행하던 중이다.
 
 함께 고칠 곳 (`~/dotfiles`):
 
-- `herdr-app/mods/open-in-browser/link.js`: Ctrl+클릭으로 md 를 Chrome 에 연다. 지금은 `link.line` 을 버린다.
-  `#L<줄>` 을 붙이면 그 줄로 갈 수 있다. 같은 폴더의 `open-in-editor/link.js` 가 줄 번호를 쓰는 예다.
+- `herdr-app/mods/open-in-browser/link.js`: Ctrl+클릭으로 md 를 Chrome 에 연다. 2026-12-26 에 `#L<줄>` 을 붙이게 고쳤다.
 - `yazi/yazi.toml`: yazi 에서 md 에 `Enter` 를 누르면 Chrome 으로 연다. 바꿀 것이 없을 듯하다.

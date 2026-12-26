@@ -54,6 +54,21 @@ async function start(): Promise<void> {
     scrollTo(scrollX, scrollY);
   }
 
+  let clearArrival = () => {};
+  /** 도착한 줄을 잠깐 표시한다. 서서히 사라지는 모양과 시간은 style.css 의 mi-arrived 에 있다. */
+  function markArrival(ranges: Range[]): void {
+    clearArrival();
+    const elements = new Set(ranges.map(range => range.startContainer.parentElement!));
+    CSS.highlights.set('mi-target', new Highlight(...ranges));
+    void layout.main.offsetWidth; // 방금 뗀 클래스를 다시 붙일 때도 처음부터 움직이게 한다
+    for (const element of elements) element.classList.add('mi-arrived');
+    const timer = setTimeout(() => clearArrival(), 2800);
+    clearArrival = () => {
+      clearTimeout(timer);
+      CSS.highlights.delete('mi-target');
+      for (const element of elements) element.classList.remove('mi-arrived');
+    };
+  }
   function goToHash(): void {
     const target = parseHash(location.hash);
     if (!target) return;
@@ -69,8 +84,7 @@ async function start(): Promise<void> {
     if (!ranges[0]) return;
     const { top } = ranges[0].getBoundingClientRect();
     scrollTo({ top: scrollY + top - innerHeight / 3 });
-    CSS.highlights.set('mi-target', new Highlight(...ranges));
-    setTimeout(() => CSS.highlights.delete('mi-target'), 2500);
+    markArrival(ranges);
   }
 
   async function poll(): Promise<void> {
