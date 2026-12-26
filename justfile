@@ -39,6 +39,11 @@ test-skill:
 corpus DIR:
     $env:MI_CORPUS = '{{DIR}}'; npm run corpus
 
+# README 의 로고와 화면을 docs/images 에 다시 찍는다
+[working-directory: 'extension']
+readme-images: build
+    npm run readme-images
+
 # 버전 올리기 (예: just version 0.2.0)
 [working-directory: 'extension']
 version VERSION:

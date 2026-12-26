@@ -8,6 +8,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "icons": "node scripts/icons.mjs",
+    "readme-images": "node scripts/readme-images.mjs",
     "corpus": "vitest run --config vitest.corpus.config.ts"
   },
   "dependencies": {
