@@ -15,19 +15,38 @@ export function splitHighlighted(html: string): string[] {
   });
 }
 
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
+const highlight = (source: string, language: string | null) =>
+  language !== null && hljs.getLanguage(language) ? hljs.highlight(source, { language, ignoreIllegals: true }).value : escapeHtml(source);
+const numbered = (html: string, firstLine: number) =>
+  splitHighlighted(html).map((line, i) => lineSpan(firstLine + i, `${line}\n`)).join('');
+
+/** 확장자가 언어 이름과 다르거나 확장자가 없는 파일 */
+const LANGUAGES: Record<string, string> = {
+  makefile: 'makefile', '.editorconfig': 'ini', '.gitconfig': 'ini', 'cargo.lock': 'ini', jsonl: 'json',
+};
+/** 파일 이름으로 강조할 언어를 고른다. 모르면 null */
+export function languageOf(name: string): string | null {
+  const lower = name.toLowerCase();
+  const extension = /\.([^.]+)$/.exec(lower)?.[1] ?? '';
+  const language = LANGUAGES[lower] ?? LANGUAGES[extension] ?? extension;
+  return language && hljs.getLanguage(language) ? language : null;
+}
+
+/** 파일 전체를 코드 블록 하나로 만든다. */
+export function renderCode(source: string, name: string): string {
+  const text = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  return `<pre><code>${text && numbered(highlight(text, languageOf(name)), 1)}</code></pre>`;
+}
+
 export function codePlugin(md: MarkdownIt): void {
-  const { escapeHtml } = md.utils;
-  const numbered = (html: string, firstLine: number) =>
-    splitHighlighted(html).map((line, i) => lineSpan(firstLine + i, `${line}\n`)).join('');
 
   md.renderer.rules.fence = (tokens, i) => {
     const token = tokens[i]!;
     const range = token.meta?.range;
     const lang = token.info.trim().split(/\s+/)[0]!.toLowerCase();
     if (lang === 'mermaid') return `<pre class="mi-mermaid" data-b="${range}">${escapeHtml(token.content)}</pre>\n`;
-    const html = hljs.getLanguage(lang)
-      ? hljs.highlight(token.content, { language: lang, ignoreIllegals: true }).value
-      : escapeHtml(token.content);
+    const html = highlight(token.content, lang);
     return `<pre data-b="${range}"><code>${token.content ? numbered(html, token.map![0] + 2) : ''}</code></pre>\n`;
   };
   md.renderer.rules.code_block = (tokens, i) => {

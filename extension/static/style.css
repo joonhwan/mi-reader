@@ -46,6 +46,19 @@ html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 #mi-article code { font: .9em/1.6 "Cascadia Code", "D2Coding", Consolas, monospace; background: var(--code); border-radius: 4px; padding: .15em .35em; }
 #mi-article pre { background: var(--code); border-radius: 8px; padding: 14px 16px; overflow-x: auto; overflow-wrap: normal; }
 #mi-article pre code { background: none; padding: 0; }
+/* 코드 파일. 긴 줄을 접지 않고 페이지를 가로로 스크롤한다. 코드 안에서 스크롤하면 막대가 파일 맨 끝에 있어 닿기 어렵다. */
+.mi-code body { width: max-content; min-width: 100%; }
+html.mi-code[data-theme] main { flex: 1 0 auto; }
+.mi-code #mi-article { max-width: none; margin: 0; padding: 16px 48px 50vh 0; }
+.mi-code #mi-article pre { margin: 0; padding: 0; overflow: visible; background: none; tab-size: 4; }
+@media (max-width: 760px) { .mi-code #mi-article { padding-top: 56px; } } /* 모서리의 버튼 자리 */
+/* 번호는 글자가 아니라 장식이라 선택하거나 복사할 때 섞이지 않는다. */
+.mi-code #mi-article [data-l]::before {
+  content: attr(data-l) / ""; display: inline-block; box-sizing: border-box; width: 7ch; padding-right: 2ch; text-align: right; color: var(--muted);
+}
+.mi-code .mi-panel { z-index: 10; }
+.mi-code .mi-explorer { left: 0; }
+.mi-code .mi-side { right: 0; }
 #mi-article table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 #mi-article :is(th, td) { border: 1px solid var(--line); padding: 6px 12px; }
 #mi-article th { background: var(--panel); }
@@ -180,13 +193,18 @@ html[data-theme] .mi-explorer.mi-narrow.mi-closed .mi-toggle { left: 8px; }
 .mi-explorer ul { list-style: none; margin: 0; padding: 0; }
 .mi-explorer ul ul { padding-left: 14px; }
 .mi-explorer p { margin: 4px 8px; color: var(--muted); }
-html[data-theme] .mi-explorer nav button {
+html[data-theme] .mi-explorer li > button {
   display: block; width: 100%; padding: 3px 8px; border: 0; background: none; font-size: 14px; text-align: left;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.mi-explorer nav button::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); }
-.mi-explorer nav button[aria-expanded="true"]::before { content: "▾"; }
+.mi-explorer li > button::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); }
+.mi-explorer li > button[aria-expanded="true"]::before { content: "▾"; }
 .mi-explorer nav li > a { padding-left: 22px; }
+.mi-explorer li > span { display: block; padding: 3px 8px 3px 22px; color: var(--muted); opacity: .55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-docs-only .mi-other { display: none; }
+.mi-filter { display: flex; gap: 4px; margin: 0 8px 8px; }
+html[data-theme] .mi-filter button { padding: 1px 8px; border-color: transparent; background: none; color: var(--muted); }
+html[data-theme] .mi-filter button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 /* 선택하면 뜨는 버튼과 메모 입력창 */
 .mi-popup {

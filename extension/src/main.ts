@@ -2,7 +2,8 @@ import { mountAnnotations } from './annotate.ts';
 import { type Doc, buildDoc, freshDoc } from './doc.ts';
 import { FileReadError, readText } from './files.ts';
 import { parseHash } from './hash.ts';
-import { canonicalUrl, isHtml } from './paths.ts';
+import { kindOf, opensInTab } from './kinds.ts';
+import { canonicalUrl } from './paths.ts';
 import { loadSettings } from './settings.ts';
 import { drawDiagrams } from './ui/diagrams.ts';
 import { mountExplorer } from './ui/explorer.ts';
@@ -27,6 +28,7 @@ export type App = {
 
 async function start(): Promise<void> {
   const url = canonicalUrl(location.href);
+  document.documentElement.classList.toggle('mi-code', kindOf(url) !== 'md');
   const [source, settings] = await Promise.all([readText(url), loadSettings()]);
   const layout = createLayout(settings);
   const theme = createTheme(settings.theme, next => void drawDiagrams(app.doc, next));
@@ -36,7 +38,7 @@ async function start(): Promise<void> {
   const listeners: ((doc: Doc) => void)[] = [];
   const app: App = {
     doc: buildDoc(url, source),
-    rootUrl: mountExplorer(layout.explorer, url),
+    rootUrl: mountExplorer(layout.explorer, url, settings.allFiles),
     holdRefresh: (key, on) => void (on ? holds.add(key) : holds.delete(key)),
     onShow: fn => {
       listeners.push(fn);
@@ -49,7 +51,7 @@ async function start(): Promise<void> {
     app.doc = doc;
     layout.main.replaceChildren(document.adoptNode(doc.body));
     for (const link of doc.body.querySelectorAll<HTMLAnchorElement>('a[href]')) {
-      if (link.protocol === 'file:' && isHtml(link.pathname)) link.target = '_blank';
+      if (link.protocol === 'file:' && opensInTab(kindOf(link.pathname))) link.target = '_blank';
     }
     document.title = doc.headings[0]?.text || decodeURIComponent(url.split('/').at(-1)!);
     renderToc(layout.toc, doc.body, doc.headings);
@@ -137,6 +139,7 @@ async function start(): Promise<void> {
 
 // 어떤 오류가 나도 mi-ready 를 붙여 Chrome 의 원래 화면이라도 보이게 한다.
 const reveal = () => document.documentElement.classList.add('mi-ready');
-document.addEventListener('DOMContentLoaded', () => {
-  start().catch(error => console.error('[mi-reader]', error)).finally(reveal);
-});
+const run = () => void start().catch(error => console.error('[mi-reader]', error)).finally(reveal);
+// md 에는 문서를 읽기 전에, 코드 파일에는 읽는 중이나 읽은 뒤에 들어온다.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+else run();

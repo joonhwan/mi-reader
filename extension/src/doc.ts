@@ -1,5 +1,7 @@
 import { type DomIndex, indexDom } from './dom-index.ts';
 import { readText } from './files.ts';
+import { kindOf } from './kinds.ts';
+import { renderCode } from './render/code.ts';
 import { renderMarkdown } from './render/index.ts';
 import type { Heading } from './types.ts';
 
@@ -30,7 +32,8 @@ function hash(text: string): string {
 }
 
 export function buildDoc(url: string, source: string): Doc {
-  const { html, headings } = renderMarkdown(source);
+  const { html, headings } = kindOf(url) === 'md'
+    ? renderMarkdown(source) : { html: renderCode(source, decodeURIComponent(url.split('/').at(-1)!)), headings: [] };
   // 지금 문서에서 만들면 화면에 넣기 전에도 이미지를 불러온다.
   const body = document.implementation.createHTMLDocument('').createElement('article');
   body.id = 'mi-article';

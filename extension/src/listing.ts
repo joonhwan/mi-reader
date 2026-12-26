@@ -1,4 +1,3 @@
-import { isHtml } from './paths.ts';
 import type { Entry } from './types.ts';
 
 export class ListingFormatError extends Error {}
@@ -33,6 +32,6 @@ const order = new Intl.Collator('ko', { numeric: true });
 /** 탐색기에 보일 것만 남긴다. 폴더가 먼저 온다. */
 export function visibleEntries(entries: Entry[]): Entry[] {
   return entries
-    .filter(entry => (entry.isDir ? !HIDDEN.has(entry.name) : /\.(md|markdown)$/i.test(entry.name) || isHtml(entry.name)))
+    .filter(entry => !HIDDEN.has(entry.name))
     .sort((a, b) => Number(b.isDir) - Number(a.isDir) || order.compare(a.name, b.name));
 }

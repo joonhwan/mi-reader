@@ -5,15 +5,19 @@ export type TargetColor = keyof typeof TARGETS;
 /** 본문의 좌우 여백. 실제로는 본문의 최대 너비를 정하고 남는 자리가 여백이 된다. 너비는 style.css 의 --measure-* 다. */
 export const MARGINS = { wide: '넓게', normal: '보통', narrow: '좁게', min: '최소' };
 export type Margin = keyof typeof MARGINS;
-/** scale 은 본문 글자 크기(%)다. 브라우저의 확대/축소에 곱해진다. explorer, side, memos 는 펼쳐 두었는지를, *Width 는 패널의 너비(px)를 뜻한다. */
+/**
+ * scale 은 본문 글자 크기(%)다. 브라우저의 확대/축소에 곱해진다. explorer, side, memos 는 펼쳐 두었는지를, *Width 는 패널의 너비(px)를,
+ * allFiles 는 탐색기에 모든 파일을 보일지를 뜻한다.
+ */
 export type Settings = {
   theme: ThemeSetting; target: TargetColor; scale: number; margin: Margin;
-  explorer: boolean; side: boolean; memos: boolean; explorerWidth: number; sideWidth: number;
+  explorer: boolean; side: boolean; memos: boolean; explorerWidth: number; sideWidth: number; allFiles: boolean;
 };
 
 const KEY = 'ui';
 export const DEFAULTS: Settings = {
-  theme: 'system', target: 'green', scale: 100, margin: 'normal', explorer: true, side: true, memos: false, explorerWidth: 270, sideWidth: 270,
+  theme: 'system', target: 'green', scale: 100, margin: 'normal',
+  explorer: true, side: true, memos: false, explorerWidth: 270, sideWidth: 270, allFiles: false,
 };
 
 export async function loadSettings(): Promise<Settings> {

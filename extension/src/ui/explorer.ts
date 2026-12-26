@@ -1,6 +1,8 @@
 import { readListing } from '../files.ts';
+import { isDocument, kindOf, opensInTab } from '../kinds.ts';
 import { findRoot, parseListing, visibleEntries } from '../listing.ts';
-import { canonicalUrl, isHtml } from '../paths.ts';
+import { canonicalUrl } from '../paths.ts';
+import { saveSettings } from '../settings.ts';
 import type { Entry } from '../types.ts';
 import { el } from './dom.ts';
 
@@ -15,10 +17,14 @@ async function renderFolder(dirUrl: string, fileUrl: string): Promise<HTMLElemen
 }
 
 function file(entry: Entry, fileUrl: string): HTMLElement {
+  const kind = kindOf(entry.name);
+  const other: Record<string, string> = isDocument(kind) ? {} : { class: 'mi-other' };
+  if (kind === 'none') return el('li', other, el('span', { title: `${entry.name}: Chrome 에서 볼 수 없는 파일` }, entry.name));
   const link = el('a', { href: entry.url }, entry.name);
-  if (isHtml(entry.name)) link.target = '_blank';
-  if (canonicalUrl(entry.url) === fileUrl) link.setAttribute('aria-current', 'page');
-  return el('li', {}, link);
+  if (opensInTab(kind)) link.target = '_blank';
+  const current = canonicalUrl(entry.url) === fileUrl;
+  if (current) link.setAttribute('aria-current', 'page');
+  return el('li', current ? {} : other, link); // 지금 파일은 문서만 볼 때도 남긴다
 }
 
 async function folder(entry: Entry, fileUrl: string): Promise<HTMLElement> {
@@ -39,12 +45,29 @@ async function folder(entry: Entry, fileUrl: string): Promise<HTMLElement> {
   return item;
 }
 
+/** 문서만 볼지 모든 파일을 볼지 고른다. 목록은 다 만들어 두고 CSS 로 감추므로 펼친 폴더가 그대로 남는다. */
+function filterButtons(nav: HTMLElement, allFiles: boolean): HTMLElement {
+  const buttons = ([['문서만', false], ['모든 파일', true]] as const).map(([name, all]) => {
+    const button = el('button', { type: 'button', onclick: () => {
+      set(all);
+      void saveSettings({ allFiles: all });
+    } }, name);
+    return { all, button };
+  });
+  const set = (all: boolean) => {
+    nav.classList.toggle('mi-docs-only', !all);
+    for (const { button, all: own } of buttons) button.setAttribute('aria-pressed', String(own === all));
+  };
+  set(allFiles);
+  return el('div', { class: 'mi-filter', role: 'group', 'aria-label': '보일 파일' }, ...buttons.map(({ button }) => button));
+}
+
 /** 탐색기를 그리고 Git 루트의 주소를 돌려준다. 저장소가 아니거나 폴더를 읽지 못하면 null 이다. */
-export async function mountExplorer(nav: HTMLElement, fileUrl: string): Promise<string | null> {
+export async function mountExplorer(nav: HTMLElement, fileUrl: string, allFiles: boolean): Promise<string | null> {
   try {
     const root = await findRoot(fileUrl, list);
     const top = root ?? fileUrl.replace(/[^/]*$/, '');
-    nav.replaceChildren(el('h2', {}, nameOf(top)), await renderFolder(top, fileUrl));
+    nav.replaceChildren(el('h2', {}, nameOf(top)), filterButtons(nav, allFiles), await renderFolder(top, fileUrl));
     nav.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
     return root;
   } catch (error) {
