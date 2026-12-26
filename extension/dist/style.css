@@ -29,9 +29,13 @@ html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 /* 본문 */
 /* 설정에서 고른 크기와 여백. 너비도 em 이라 한 줄에 들어가는 글자 수는 그대로다. */
 #mi-article { font-size: calc(16px * var(--mi-scale, 1)); max-width: var(--measure); margin: 0 auto; padding: 40px 48px 50vh; overflow-wrap: anywhere; word-break: keep-all; }
-@media (max-width: 760px) { #mi-article { padding: 24px 20px 50vh; } }
 #mi-article > :first-child { margin-top: 0; }
 #mi-article :is(h1, h2, h3, h4, h5, h6) { line-height: 1.35; margin: 1.8em 0 .6em; scroll-margin-top: 24px; }
+/* 맨 위와 찾아간 제목이 모서리의 버튼에 가리지 않게 자리를 비운다. */
+@media (max-width: 760px) {
+  #mi-article { padding: 56px 20px 50vh; }
+  #mi-article :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 52px; }
+}
 #mi-article h1 { font-size: 1.9em; }
 #mi-article h2 { font-size: 1.45em; padding-bottom: .3em; border-bottom: 1px solid var(--line); }
 #mi-article h3 { font-size: 1.2em; }
@@ -88,11 +92,11 @@ html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 .mi-panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 16px; }
 .mi-closed { width: 42px; }
 .mi-closed :is(.mi-panel-body, .mi-memos, .mi-wordmark, .mi-grip) { display: none; }
-/* 좁은 창에서는 접힌 너비만 차지하고 본문 위에 겹친다. 접는 기준은 layout.ts 의 NARROW 다. */
+/* 좁은 창에서는 자리를 차지하지 않고 본문 위에 겹친다. 접는 기준은 layout.ts 의 NARROW 다. */
 .mi-narrow { --mi-max: 80vw; }
 .mi-narrow:not(.mi-closed) { z-index: 2; box-shadow: 0 0 20px rgb(0 0 0 / .25); }
-.mi-explorer.mi-narrow:not(.mi-closed) { margin-right: calc(42px - var(--mi-shown)); }
-.mi-side.mi-narrow:not(.mi-closed) { margin-left: calc(42px - var(--mi-shown)); }
+.mi-explorer.mi-narrow:not(.mi-closed) { margin-right: calc(-1 * var(--mi-shown)); }
+.mi-side.mi-narrow:not(.mi-closed) { margin-left: calc(-1 * var(--mi-shown)); }
 /* 경계선에 걸쳐 놓은 손잡이. 선보다 넓어야 잡기 쉽다. */
 .mi-grip { position: absolute; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
 .mi-explorer .mi-grip { right: -5px; }
@@ -125,6 +129,16 @@ html[data-theme] .mi-tool:hover { border-color: transparent; background: var(--a
 .mi-closed .mi-head .mi-toggle { order: -1; }
 .mi-closed .mi-brand { margin: 0; }
 .mi-closed .mi-tools { flex-direction: column; }
+
+/* 좁은 창에서 접으면 모서리에 여는 버튼만 띄운다. */
+.mi-narrow.mi-closed { width: 0; border: 0; }
+.mi-narrow.mi-closed :is(.mi-brand, .mi-tools) { display: none; }
+html[data-theme] .mi-narrow.mi-closed .mi-toggle {
+  position: absolute; top: 10px; left: auto; background: var(--panel); border-color: var(--line); transition: transform .15s;
+}
+html[data-theme] .mi-explorer.mi-narrow.mi-closed .mi-toggle { left: 8px; }
+.mi-side.mi-narrow.mi-closed .mi-toggle { right: 8px; }
+@media (max-width: 760px) { .mi-down .mi-narrow.mi-closed .mi-toggle:not(:focus-visible) { transform: translateY(-48px); } }
 
 /* 설정 창 */
 #mi-settings {

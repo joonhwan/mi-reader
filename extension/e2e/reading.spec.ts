@@ -281,11 +281,12 @@ test('창이 좁으면 패널을 접고, 펴면 본문 위에 겹친다', async 
   await page.setViewportSize({ width: 900, height: 700 });
   await expect(toc).toBeHidden();
   await expect(tree).toBeVisible();
+  expect((await main()).width).toBe(900 - 270); // 접힌 목차는 자리를 차지하지 않는다
 
   await page.setViewportSize({ width: 420, height: 700 });
   await expect(tree).toBeHidden();
   const before = await main();
-  expect(before.width).toBe(420 - 42 * 2);
+  expect(before.width).toBe(420);
   await page.getByRole('button', { name: '목차 펼치기' }).click();
   await expect(toc).toBeVisible();
   expect(await main()).toEqual(before);
@@ -302,6 +303,17 @@ test('창이 좁으면 패널을 접고, 펴면 본문 위에 겹친다', async 
   await page.mouse.click(370, 500); // 본문
   await expect(tree).toBeHidden();
   expect(await fits()).toBe(true);
+
+  const open = page.getByRole('button', { name: '목차 펼치기' });
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(open).toBeInViewport({ ratio: 1 });
+  const button = (await open.boundingBox())!;
+  expect((await page.getByRole('heading', { name: '하나' }).boundingBox())!.y).toBeGreaterThan(button.y + button.height);
+  await page.mouse.move(200, 400);
+  await page.mouse.wheel(0, 400); // 아래로 읽으면 숨고, 조금 올리면 나온다
+  await expect(open).not.toBeInViewport();
+  await page.mouse.wheel(0, -60);
+  await expect(open).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize(size); // 좁은 창에서 접힌 것은 기억하지 않는다
   await expect(toc).toBeVisible();

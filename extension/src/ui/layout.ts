@@ -38,6 +38,16 @@ function foldable(aside: HTMLElement, key: 'explorer' | 'side', name: string, wa
   return button;
 }
 
+/** 아래로 읽어 내려가는 동안 mi-down 을 붙인다. 아주 좁은 창에서 글을 가리는 버튼을 style.css 가 숨긴다. */
+function watchReading(): void {
+  let last = scrollY;
+  document.addEventListener('scroll', () => {
+    if (scrollY > 40 && Math.abs(scrollY - last) < 8) return; // 손이 떨린 정도로는 바꾸지 않는다
+    document.documentElement.classList.toggle('mi-down', scrollY > 40 && scrollY > last);
+    last = scrollY;
+  }, { passive: true });
+}
+
 const MIN_WIDTH = 180;
 /** 본문 쪽 경계에 끌어서 너비를 바꾸는 손잡이를 붙인다. 화살표 키로도 바뀌고, 두 번 누르면 처음 너비로 돌아간다. */
 function resizable(aside: HTMLElement, key: 'explorer' | 'side', name: string, width: number): void {
@@ -116,6 +126,7 @@ export function createLayout(settings: Settings): Layout {
   resizable(left, 'explorer', '탐색기', settings.explorerWidth);
   resizable(right, 'side', '목차', settings.sideWidth);
   for (const panel of [left, right]) showFullOnHover(panel);
+  watchReading();
   document.body.replaceChildren(left, main, right);
   return { explorer, main, toc, memos, tools };
 }
@@ -130,6 +141,7 @@ export function createHelpLayout(settings: Settings): Pick<Layout, 'main' | 'toc
   head.append(foldable(left, 'explorer', '목차', true, () => {}));
   resizable(left, 'explorer', '목차', settings.explorerWidth);
   showFullOnHover(left);
+  watchReading();
   document.body.replaceChildren(left, main);
   return { main, toc, tools };
 }
