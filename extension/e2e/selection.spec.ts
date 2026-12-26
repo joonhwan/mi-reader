@@ -69,7 +69,7 @@ for (const [name, eol, bom] of [['LF', '\n', ''], ['BOM+CRLF', '\r\n', '\uFEFF']
   test.describe(name, () => {
     test.beforeEach(async ({ page, makeRepo }) => {
       const repo = makeRepo({ 'a.md': bom + SRC.replaceAll('\n', eol) });
-      await page.setViewportSize({ width: 1400, height: 1600 });
+      await page.setViewportSize({ width: 1400, height: 2800 });
       await page.goto(repo.url('a.md'));
       await expect(page.locator('#mi-article h1')).toBeVisible();
     });

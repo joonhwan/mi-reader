@@ -1,18 +1,114 @@
-import { buildDoc } from './doc.ts';
-import { readText } from './files.ts';
+import { type Doc, buildDoc, freshDoc } from './doc.ts';
+import { FileReadError, readText } from './files.ts';
+import { parseHash } from './hash.ts';
 import { canonicalUrl } from './paths.ts';
+import { loadSettings } from './settings.ts';
+import { drawDiagrams } from './ui/diagrams.ts';
+import { createLayout } from './ui/layout.ts';
+import { createTheme } from './ui/theme.ts';
+import { setNotice, toast } from './ui/toast.ts';
+import { markCurrent, renderToc } from './ui/toc.ts';
+
+const POLL_MS = 1000;
+
+/** 여러 화면 조각이 함께 쓰는 상태 */
+export type App = {
+  doc: Doc;
+  /** 켠 쪽이 하나라도 있으면 다시 그리기를 미룬다. */
+  holdRefresh(key: string, on: boolean): void;
+  /** 문서를 그릴 때마다 부른다. 이미 그린 문서가 있으면 바로 한 번 부른다. */
+  onShow(fn: (doc: Doc) => void): void;
+};
 
 async function start(): Promise<void> {
   const url = canonicalUrl(location.href);
-  const doc = buildDoc(url, await readText(url));
-  document.body.replaceChildren(document.adoptNode(doc.body));
+  const [source, settings] = await Promise.all([readText(url), loadSettings()]);
+  const layout = createLayout(settings);
+  const theme = createTheme(settings.theme, next => void drawDiagrams(app.doc, next));
+  layout.tools.append(theme.button);
+
+  const holds = new Set<string>();
+  const listeners: ((doc: Doc) => void)[] = [];
+  const app: App = {
+    doc: buildDoc(url, source),
+    holdRefresh: (key, on) => void (on ? holds.add(key) : holds.delete(key)),
+    onShow: fn => {
+      listeners.push(fn);
+      fn(app.doc);
+    },
+  };
+
+  function show(doc: Doc): void {
+    const { scrollX, scrollY } = window;
+    app.doc = doc;
+    layout.main.replaceChildren(document.adoptNode(doc.body));
+    document.title = doc.headings[0]?.text || decodeURIComponent(url.split('/').at(-1)!);
+    renderToc(layout.toc, doc.body, doc.headings);
+    for (const fn of listeners) fn(doc);
+    scrollTo(scrollX, scrollY);
+  }
+
+  function goToHash(): void {
+    const target = parseHash(location.hash);
+    if (!target) return;
+    if ('slug' in target) {
+      const byId = [...app.doc.body.querySelectorAll('[id], a[name]')]
+        .find(e => e.id === target.slug || e.getAttribute('name') === target.slug);
+      const title = app.doc.body.querySelector(`[data-slug="${CSS.escape(target.slug)}"]`);
+      (title ?? byId)?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    const span = app.doc.dom.index.spanOfLines(target.lines);
+    const ranges = span ? app.doc.dom.rangesOf(span) : [];
+    if (!ranges[0]) return;
+    const { top } = ranges[0].getBoundingClientRect();
+    scrollTo({ top: scrollY + top - innerHeight / 3 });
+    CSS.highlights.set('mi-target', new Highlight(...ranges));
+    setTimeout(() => CSS.highlights.delete('mi-target'), 2500);
+  }
+
+  async function poll(): Promise<void> {
+    try {
+      if (document.visibilityState === 'visible' && !holds.size) {
+        const next = await freshDoc(app.doc);
+        setNotice(null);
+        if (next !== app.doc) {
+          await drawDiagrams(next, theme.current()); // 그림까지 그린 뒤 바꿔야 스크롤이 튀지 않는다
+          if (!holds.size) show(next);
+        }
+      }
+    } catch (error) {
+      if (!chrome.runtime?.id) {
+        toast('확장이 갱신됐습니다. 페이지를 새로 고치세요.');
+        return;
+      }
+      if (error instanceof FileReadError) setNotice('파일을 찾을 수 없습니다. 마지막으로 읽은 내용을 보여 줍니다.');
+      else console.error('[mi-reader]', error);
+    }
+    setTimeout(poll, POLL_MS);
+  }
 
   document.addEventListener('selectionchange', () => {
     const selection = getSelection();
+    const { doc } = app;
     const span = selection?.rangeCount ? doc.dom.spanOf(selection.getRangeAt(0)) : null;
     if (span) doc.body.dataset.selectedLines = doc.dom.index.linesOf(span).join('-');
     else delete doc.body.dataset.selectedLines;
+    app.holdRefresh('selection', span !== null);
   });
+  document.addEventListener('scroll', () => markCurrent(layout.toc, app.doc.body), { passive: true });
+  addEventListener('hashchange', goToHash);
+  // 지금과 같은 주소를 다시 누르면 hashchange 가 오지 않는다.
+  document.addEventListener('click', event => {
+    const link = (event.target as Element).closest?.('a[href^="#"]');
+    if (link && link.getAttribute('href') === location.hash) goToHash();
+  });
+
+  show(app.doc);
+  reveal();
+  await drawDiagrams(app.doc, theme.current());
+  goToHash();
+  setTimeout(poll, POLL_MS);
 }
 
 // 어떤 오류가 나도 mi-ready 를 붙여 Chrome 의 원래 화면이라도 보이게 한다.

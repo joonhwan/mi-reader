@@ -21,6 +21,19 @@ test('구간의 줄 범위에 공백만 걸친 줄은 넣지 않는다', () => {
   expect(index.linesOf({ start: 0, end: 3 })).toEqual([1, 2]);
   expect(index.linesOf({ start: 0, end: 4 })).toEqual([1, 2]);
 });
+test('줄 범위를 구간으로 바꾼다', () => {
+  const index = buildIndex([[2, '가'], [4, '나'], [5, '다'], [9, '라']].map(([line, text], block) =>
+    ({ text: text as string, lines: [line as number, line as number], block })), []);
+  const text = (first: number, last: number) => {
+    const { start, end } = index.spanOfLines([first, last])!;
+    return index.text.slice(start, end);
+  };
+  expect(text(4, 5)).toBe('나 다');
+  expect(text(3, 3)).toBe('나'); // 빈 줄이면 다음 글자가 있는 줄
+  expect(text(6, 7)).toBe('라');
+  expect(text(300, 300)).toBe('라'); // 문서보다 크면 마지막 줄
+  expect(idx('').spanOfLines([1, 1])).toBeNull();
+});
 
 test('앞뒤 공백을 뺀 위치를 만든다', () => {
   const index = idx('가 나 다');

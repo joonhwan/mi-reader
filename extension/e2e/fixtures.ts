@@ -32,6 +32,8 @@ export const test = base.extend<Fixtures, { ext: BrowserContext }>({
     rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   }, { scope: 'worker' }],
   page: async ({ ext }, use) => {
+    const [worker = await ext.waitForEvent('serviceworker')] = ext.serviceWorkers();
+    await worker.evaluate(() => chrome.storage.local.clear());
     const page = await ext.newPage();
     await use(page);
     await page.close();

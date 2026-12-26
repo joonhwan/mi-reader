@@ -11,6 +11,8 @@ export type DocIndex = {
   offsets: number[][];
   /** 공백만 걸친 줄은 넣지 않는다. */
   linesOf(span: Span): LineRange;
+  /** 줄 범위에 든 글자. 없으면 그다음 글자가 있는 줄, 그것도 없으면 마지막 줄이다. 빈 문서면 null */
+  spanOfLines(range: LineRange): Span | null;
 };
 
 export function buildIndex(pieces: Piece[], headings: Heading[]): DocIndex {
@@ -48,6 +50,16 @@ export function buildIndex(pieces: Piece[], headings: Heading[]): DocIndex {
         max = Math.max(max, lines[i]![1]);
       }
       return [min, max];
+    },
+    spanOfLines([first, last]) {
+      if (!text) return null;
+      let start = lines.findIndex(line => line[1] >= first);
+      if (start < 0) start = lines.findIndex(line => line[1] === lines.at(-1)![1]);
+      if (text[start] === ' ') start++; // 블록 사이 공백은 다음 글자의 줄을 갖는다
+      const until = Math.max(last, lines[start]![0]);
+      let end = start;
+      while (end < text.length && lines[end]![0] <= until) end++;
+      return { start, end: text[end - 1] === ' ' ? end - 1 : end };
     },
   };
 }

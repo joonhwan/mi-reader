@@ -1,0 +1,127 @@
+import { rmSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
+
+const long = (count: number) => Array.from({ length: count }, (_, i) => `문단 ${i + 1}번\n`).join('\n');
+const scrollY = (page: Page) => page.evaluate(() => scrollY);
+const theme = (page: Page) => page.locator('html').getAttribute('data-theme');
+
+test('#L 로 그 줄에 간다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': long(400) }); // 문단 n 은 2n-1 번째 줄
+  await page.goto(`${repo.url('a.md')}#L301`);
+  await expect(page.getByText('문단 151번', { exact: true })).toBeInViewport();
+  expect(await page.evaluate(() => CSS.highlights.has('mi-target'))).toBe(true);
+  await page.evaluate(() => { location.hash = '#L100'; }); // 빈 줄
+  await expect(page.getByText('문단 51번', { exact: true })).toBeInViewport();
+  await page.evaluate(() => { location.hash = '#L9999'; });
+  await expect(page.getByText('문단 400번', { exact: true })).toBeInViewport();
+});
+
+test('목차', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': `# 하나\n\n${long(60)}\n## Title\n\n${long(60)}\n## 셋\n\n${long(60)}` });
+  await page.goto(repo.url('a.md'));
+  await expect(page).toHaveTitle('하나');
+  const toc = page.getByRole('navigation', { name: '목차' });
+  await expect(toc.getByRole('link')).toHaveText(['하나', 'Title', '셋']);
+  await toc.getByRole('link', { name: 'Title' }).click();
+  await expect(page.locator('#mi-article h2').first()).toBeInViewport();
+  await expect(toc.locator('[aria-current]')).toHaveText('Title');
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(toc.locator('[aria-current]')).toHaveText('하나');
+  await toc.getByRole('link', { name: 'Title' }).click(); // 같은 주소를 다시 눌러도 간다
+  await expect(page.locator('#mi-article h2').first()).toBeInViewport();
+});
+
+test('다른 md 의 제목으로 가는 링크', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '[다음](docs/b.md#둘째-제목)\n', 'docs/b.md': `${long(100)}\n# 둘째 제목\n\n${long(100)}` });
+  await page.goto(repo.url('a.md'));
+  await page.getByRole('link', { name: '다음' }).click();
+  await expect(page.getByRole('heading', { name: '둘째 제목' })).toBeInViewport();
+});
+
+test('mermaid', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '```mermaid\nflowchart LR\n  A[시작]-->B\n```\n\n```mermaid\n엉터리 ->\n```\n\n끝\n' });
+  await page.goto(repo.url('a.md'));
+  await expect(page.locator('#mi-article svg').getByText('시작')).toBeVisible();
+  await expect(page.locator('#mi-article pre.mi-mermaid')).toHaveText('엉터리 ->');
+  await expect(page.getByText('그림을 그리지 못했습니다')).toBeVisible();
+  await expect(page.getByText('끝', { exact: true })).toBeVisible();
+  await page.locator('#mi-article svg').getByText('시작').dblclick();
+  await expect(page.locator('#mi-article')).toHaveAttribute('data-selected-lines', '1-4');
+});
+
+test('파일이 바뀌면 스크롤을 지키며 다시 그린다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': long(200) });
+  await page.goto(repo.url('a.md'));
+  await expect(page.getByText('문단 1번', { exact: true })).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 1500));
+  repo.write('a.md', `${long(200)}\n새 문단\n`);
+  await expect(page.getByText('새 문단')).toBeAttached({ timeout: 3000 });
+  expect(await scrollY(page)).toBe(1500);
+});
+
+test('선택한 동안은 다시 그리지 않는다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '처음글자\n' });
+  await page.goto(repo.url('a.md'));
+  await page.getByText('처음글자').dblclick();
+  repo.write('a.md', '바뀐글자\n');
+  await page.waitForTimeout(2200);
+  await expect(page.getByText('처음글자')).toBeVisible();
+  await page.evaluate(() => getSelection()!.removeAllRanges());
+  await expect(page.getByText('바뀐글자')).toBeVisible({ timeout: 3000 });
+});
+
+test('파일이 없어지면 알리고, 돌아오면 이어 간다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '내용\n' });
+  await page.goto(repo.url('a.md'));
+  await expect(page.locator('#mi-article')).toContainText('내용');
+  rmSync(repo.path('a.md'));
+  const notice = page.getByText('파일을 찾을 수 없습니다');
+  await expect(notice).toBeVisible({ timeout: 3000 });
+  await expect(page.locator('#mi-article')).toContainText('내용');
+  repo.write('a.md', '돌아온 내용\n');
+  await expect(page.locator('#mi-article')).toContainText('돌아온 내용', { timeout: 3000 });
+  await expect(notice).toBeHidden();
+});
+
+test('접은 패널을 기억한다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '# 가\n' });
+  await page.goto(repo.url('a.md'));
+  const toc = page.getByRole('navigation', { name: '목차' });
+  await expect(toc).toBeVisible();
+  await page.getByRole('button', { name: '목차 접기' }).click();
+  await expect(toc).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#mi-article h1')).toBeVisible();
+  await expect(toc).toBeHidden();
+  await page.getByRole('button', { name: '목차 펼치기' }).click();
+  await expect(toc).toBeVisible();
+});
+
+test('테마는 시스템을 따르고, 고르면 그대로 남는다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '```mermaid\nflowchart LR\n  A-->B\n```\n' });
+  const fill = () => page.locator('#mi-article svg .node rect').first().evaluate(e => getComputedStyle(e).fill);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(repo.url('a.md'));
+  await expect(page.locator('#mi-article svg')).toBeVisible();
+  expect(await theme(page)).toBe('light');
+  const lightFill = await fill();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect.poll(fill).not.toBe(lightFill);
+
+  const button = page.getByRole('button', { name: '테마' });
+  await expect(button).toHaveText('테마: 시스템');
+  await button.click();
+  await expect(button).toHaveText('테마: 밝게');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await button.click();
+  await expect(button).toHaveText('테마: 어둡게');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.reload();
+  await expect(button).toHaveText('테마: 어둡게');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await button.click();
+  await expect(button).toHaveText('테마: 시스템');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
