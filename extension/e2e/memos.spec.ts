@@ -131,6 +131,18 @@ test('선택한 문장이 없어졌으면 복사하지 않는다', async ({ page
   expect(await readClipboard()).toBe(before);
 });
 
+test('선택을 바꾸면 이전 선택의 버튼은 바로 사라진다', async ({ page }) => {
+  await select(page, '다음 문단');
+  await expect(button(page, '복사')).toBeVisible();
+  const left = await page.evaluate(async () => {
+    getSelection()!.selectAllChildren(document.querySelector('#mi-article h1')!);
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    return document.querySelectorAll('.mi-popup').length;
+  });
+  expect(left).toBe(0);
+  await expect(button(page, '복사')).toBeVisible();
+});
+
 test('메모를 쓰는 사이 줄이 밀려도 맞는 줄에 붙는다', async ({ page, readClipboard }) => {
   await select(page, '3회까지 재시도한다');
   await button(page, '메모').click();

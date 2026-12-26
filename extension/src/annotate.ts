@@ -150,7 +150,12 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
   };
   document.addEventListener('mousedown', () => { pressed = true; });
   document.addEventListener('mouseup', () => { pressed = false; later(); });
-  document.addEventListener('selectionchange', later);
+  document.addEventListener('selectionchange', () => {
+    // 새 버튼이 뜨기 전에 이전 선택의 버튼을 누르면 엉뚱한 곳이 복사된다.
+    if (offered) closePopup();
+    offered = false;
+    later();
+  });
 
   main.addEventListener('click', event => {
     if (!getSelection()?.isCollapsed || (event.target as Element).closest('a, button, summary')) return;
