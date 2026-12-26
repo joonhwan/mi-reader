@@ -12,6 +12,8 @@ docs/design.md:42 (§3.2 재시도 정책) "3회까지 재시도한다"
 - `[메모]`로 여러 곳에 메모를 달고 `[모두 복사]`를 누르면 위치와 메모가 한 번에 복사되고 목록이 비워진다.
 - 왼쪽에는 Git 루트 아래의 md 파일, 오른쪽에는 목차가 나온다.
 - 문서가 바뀌면 자동으로 다시 그린다. 테마는 시스템 설정을 따르고, 버튼으로 고정할 수 있다.
+- 오른쪽 위의 `[도움말]`에 사용법과 Claude Code 에서 편하게 쓰는 방법(경로를 링크로 쓰게 하는 규칙, Ctrl+클릭)이 있다.
+  내용은 `extension/static/help.md` 에서 고친다.
 - 문서 내용과 메모는 PC 밖으로 나가지 않는다. 다만 문서에 `https://` 이미지가 있으면 그 이미지는 불러온다.
 
 참조의 경로는 Git 루트 기준이라 clone 한 위치가 달라도 통하고, mi-reader 가 없는 사람도 읽을 수 있다.
@@ -30,7 +32,7 @@ Node 는 필요 없다. 빌드한 결과가 `extension/dist` 에 들어 있다.
 
 ### 스킬
 
-"계획서 보여줘"라고 하면 문서를 Chrome 으로 열고, 붙여 넣은 참조의 위치를 찾아 읽는다. 저장소 폴더의 PowerShell 에서 연결한다.
+"계획서 보여줘"라고 하면 문서를 Chrome 으로 열고, 붙여 넣은 참조의 위치를 찾아 읽는다. 저장소 폴더의 `pwsh` 에서 연결한다.
 
 ```powershell
 New-Item -ItemType Junction -Path "$HOME\.claude\skills\mi-reader" -Target "$PWD\skill\mi-reader"
@@ -38,7 +40,7 @@ New-Item -ItemType Junction -Path "$HOME\.claude\skills\mi-reader" -Target "$PWD
 
 ## 개발
 
-[just](https://github.com/casey/just) 와 Node 가 필요하다. 처음 한 번은 `just setup` 을 돌린다.
+[just](https://github.com/casey/just) 와 Node, PowerShell 7(`pwsh`)이 필요하다. 처음 한 번은 `just setup` 을 돌린다.
 
 | 명령 | 하는 일 |
 |---|---|

@@ -3,7 +3,7 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
 await build({
-  entryPoints: ['src/main.ts', 'src/background.ts'],
+  entryPoints: ['src/main.ts', 'src/background.ts', 'src/help.ts'],
   outdir: 'dist', bundle: true, format: 'iife', target: 'chrome120', charset: 'utf8', minify: true, legalComments: 'linked',
 });
 cpSync('static', 'dist', { recursive: true });

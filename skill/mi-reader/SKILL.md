@@ -22,8 +22,10 @@ mi-reader 는 로컬 md 를 그려 주는 Chrome 확장이다. 사용자는 거�
 여는 명령은 이 스킬 폴더의 `open.ps1` 이다. 주소를 직접 만들지 않는다. 경로의 한글, 공백, `#` 을 이 스크립트가 처리한다.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File '<이 스킬 폴더>/open.ps1' -Path 'docs/plan.md' -Line 42
+pwsh -NoProfile -ExecutionPolicy Bypass -File '<이 스킬 폴더>/open.ps1' -Path 'docs/plan.md' -Line 42
 ```
+
+`pwsh` 가 없는 PC 에서는 `powershell` 로 바꿔 실행한다.
 
 `-Line` 은 보여 줄 줄을 알 때만, `-EndLine` 은 여러 줄일 때만 붙인다. 연 뒤에는 어떤 파일을 열었는지 한 줄로 알린다.
 열려 있는 문서는 고치면 저절로 다시 그려지므로 다시 열지 않는다.

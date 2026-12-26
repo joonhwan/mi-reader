@@ -1,5 +1,5 @@
 # mi-reader justfile
-set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+set windows-shell := ["pwsh.exe", "-NoLogo", "-NoProfile", "-Command"]
 
 # 명령 목록 표시
 default:
@@ -29,8 +29,9 @@ test-unit:
 test-e2e *ARGS:
     npm run e2e -- {{ARGS}}
 
-# 스킬이 문서를 여는 스크립트 시험
+# 스킬이 문서를 여는 스크립트 시험. pwsh 가 없는 동료 PC 도 있으므로 Windows PowerShell 로도 돌린다
 test-skill:
+    pwsh -NoProfile -File skill/mi-reader/open.test.ps1
     powershell -NoProfile -ExecutionPolicy Bypass -File skill/mi-reader/open.test.ps1
 
 # 폴더 안의 실제 한글 문서로 줄 번호 확인 (예: just corpus D:/docs)
@@ -46,4 +47,4 @@ version VERSION:
 
 # 동료에게 줄 zip 을 release/ 에 만든다. 전체 시험을 통과하고 모두 커밋돼 있어야 한다
 release: test
-    powershell -NoProfile -ExecutionPolicy Bypass -File packaging/release.ps1
+    pwsh -NoProfile -File packaging/release.ps1
