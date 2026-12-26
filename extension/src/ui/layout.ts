@@ -1,6 +1,6 @@
 import { type Settings, saveSettings } from '../settings.ts';
 import { el } from './dom.ts';
-import { icon, setTabIcon } from './icons.ts';
+import { icon, setTabIcon, wordmark } from './icons.ts';
 
 export type Layout = { explorer: HTMLElement; main: HTMLElement; toc: HTMLElement; memos: HTMLElement; tools: HTMLElement };
 
@@ -23,7 +23,7 @@ const createToc = () => el('nav', { class: 'mi-toc', 'aria-label': '목차' });
 /** 로고와 이름, 그리고 테마, 설정, 도움말 버튼이 들어갈 자리 */
 function createHead(tools: HTMLElement): HTMLElement {
   setTabIcon();
-  return el('header', { class: 'mi-head' }, el('div', { class: 'mi-brand' }, icon('logo'), el('span', {}, 'mi-reader')), tools);
+  return el('header', { class: 'mi-head' }, el('div', { class: 'mi-brand' }, icon('logo'), wordmark()), tools);
 }
 
 /** 페이지를 탐색기, 본문, 메모와 목차로 나눈다. */

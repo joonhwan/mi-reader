@@ -89,6 +89,7 @@ test('목차가 길어도 메모 개수가 보이고, 누르면 목록을 펼친
   await button(page, '메모 0개').click();
   const long = makeRepo({ 'a.md': Array.from({ length: 80 }, (_, i) => `## 제목 ${i}\n\n문단 ${i}번\n`).join('\n') });
   await page.goto(long.url('a.md'));
+  await expect(page.locator('#mi-article h2').first()).toBeVisible();
   await addMemo(page, '문단 0번', '첫 메모');
   await expect(button(page, '메모 1개')).toBeInViewport();
   await expect(button(page, '모두 복사')).toBeInViewport();

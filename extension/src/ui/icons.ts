@@ -1,5 +1,6 @@
 import logoSvg from '../../static/logo.svg';
 import { el } from './dom.ts';
+import wordmarkSvg from './wordmark.svg';
 
 const line = (body: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -19,6 +20,13 @@ export type IconName = keyof typeof ICONS;
 export function icon(name: IconName): HTMLElement {
   const span = el('span', { class: 'mi-icon', 'aria-hidden': 'true' });
   span.innerHTML = ICONS[name];
+  return span;
+}
+
+/** 직접 그린 mi-reader 글자. 하이픈이 로고의 표시한 줄과 이어진다. */
+export function wordmark(): HTMLElement {
+  const span = el('span', { class: 'mi-wordmark', role: 'img', 'aria-label': 'mi-reader' });
+  span.innerHTML = wordmarkSvg;
   return span;
 }
 

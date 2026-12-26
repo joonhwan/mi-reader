@@ -151,8 +151,8 @@ test('강조색을 고르면 바로 바뀌고 그대로 남는다', async ({ pag
 test('탐색기를 접어도 로고와 버튼은 남는다', async ({ page, makeRepo }) => {
   const repo = makeRepo({ 'a.md': '# 가\n' });
   await page.goto(repo.url('a.md'));
-  await expect(page.locator('.mi-brand')).toContainText('mi-reader');
+  await expect(page.getByRole('img', { name: 'mi-reader' })).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: '탐색기 접기' }).click();
-  await expect(page.locator('.mi-brand svg')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.mi-brand .mi-icon')).toBeInViewport({ ratio: 1 });
   for (const name of ['테마', '설정', '도움말']) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
 });
