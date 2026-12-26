@@ -2,7 +2,7 @@ import { mountAnnotations } from './annotate.ts';
 import { type Doc, buildDoc, freshDoc } from './doc.ts';
 import { FileReadError, readText } from './files.ts';
 import { parseHash } from './hash.ts';
-import { canonicalUrl } from './paths.ts';
+import { canonicalUrl, isHtml } from './paths.ts';
 import { loadSettings } from './settings.ts';
 import { drawDiagrams } from './ui/diagrams.ts';
 import { mountExplorer } from './ui/explorer.ts';
@@ -48,6 +48,9 @@ async function start(): Promise<void> {
     const { scrollX, scrollY } = window;
     app.doc = doc;
     layout.main.replaceChildren(document.adoptNode(doc.body));
+    for (const link of doc.body.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+      if (link.protocol === 'file:' && isHtml(link.pathname)) link.target = '_blank';
+    }
     document.title = doc.headings[0]?.text || decodeURIComponent(url.split('/').at(-1)!);
     renderToc(layout.toc, doc.body, doc.headings);
     for (const fn of listeners) fn(doc);

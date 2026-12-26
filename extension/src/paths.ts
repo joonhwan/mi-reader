@@ -21,6 +21,9 @@ export function canonicalUrl(url: string): string {
   return `file:///${[drive, ...rest.map(encodeURIComponent)].join('/')}`;
 }
 
+/** 우리가 그리지 않고 Chrome 이 그대로 보여 주는 문서. 읽던 md 를 밀어내지 않게 새 탭에서 연다. */
+export const isHtml = (path: string): boolean => /\.html?$/i.test(path);
+
 /** 참조에 쓰는 경로. 루트를 모르거나 루트 밖이면 절대 경로다. */
 export function refPath(rootUrl: string | null, fileUrl: string): string {
   const file = filePath(fileUrl);

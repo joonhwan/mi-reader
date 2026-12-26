@@ -1,20 +1,21 @@
 ---
 name: mi-reader
-description: 로컬 마크다운 문서를 브라우저로 보여 주고, mi-reader 가 만든 문서 위치 참조를 읽는다. "계획서 보여줘", "설계 문서 열어 줘", "방금 쓴 문서 브라우저로 보여줘"처럼 md 문서를 보여 달라고 할 때, 또는 `docs/design.md:42 (§3.2 재시도 정책) "3회까지 재시도한다"` 같은 `경로:줄 (§섹션) "문구"` 꼴의 참조가 메시지에 들어 있을 때 쓴다.
+description: 로컬 마크다운과 html 문서를 브라우저로 보여 주고, mi-reader 가 만든 문서 위치 참조를 읽는다. "계획서 보여줘", "설계 문서 열어 줘", "방금 쓴 문서 브라우저로 보여줘"처럼 md 나 html 문서를 보여 달라고 할 때, 또는 `docs/design.md:42 (§3.2 재시도 정책) "3회까지 재시도한다"` 같은 `경로:줄 (§섹션) "문구"` 꼴의 참조가 메시지에 들어 있을 때 쓴다.
 ---
 
 # mi-reader
 
 mi-reader 는 로컬 md 를 그려 주는 Chrome 확장이다. 사용자는 거기서 읽다가 위치를 참조로 복사해 붙여 넣는다.
+html 은 확장이 관여하지 않고 Chrome 이 그대로 보여 준다.
 
 ## 문서 보여 주기
 
-1. 이 대화에서 방금 쓰거나 고친 md 가 있으면 그것을 연다.
-2. 없으면 저장소에서 최근에 고친 md 가운데 사용자가 말한 종류(계획서, 설계 문서 등)에 맞는 것을 찾는다.
+1. 이 대화에서 방금 쓰거나 고친 md 나 html 이 있으면 그것을 연다.
+2. 없으면 저장소에서 최근에 고친 md 와 html 가운데 사용자가 말한 종류(계획서, 설계 문서 등)에 맞는 것을 찾는다.
    하위 폴더에서는 그 아래만 나오므로 Git 루트에서 실행한다.
 
    ```powershell
-   git -c core.quotepath=off ls-files -co --exclude-standard -- '*.md' | Where-Object { Test-Path -LiteralPath $_ } | Get-Item | Sort-Object LastWriteTime -Descending | Select-Object -First 15 LastWriteTime, FullName
+   git -c core.quotepath=off ls-files -co --exclude-standard -- '*.md' '*.html' | Where-Object { Test-Path -LiteralPath $_ } | Get-Item | Sort-Object LastWriteTime -Descending | Select-Object -First 15 LastWriteTime, FullName
    ```
 
 3. 맞는 것이 여럿이고 어느 것인지 분명하지 않으면 후보를 보여 주고 묻는다. 짐작해서 열지 않는다.
@@ -27,8 +28,9 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File '<이 스킬 폴더>/open.ps1' -Pa
 
 `pwsh` 가 없는 PC 에서는 `powershell` 로 바꿔 실행한다.
 
-`-Line` 은 보여 줄 줄을 알 때만, `-EndLine` 은 여러 줄일 때만 붙인다. 연 뒤에는 어떤 파일을 열었는지 한 줄로 알린다.
-열려 있는 문서는 고치면 저절로 다시 그려지므로 다시 열지 않는다.
+`-Line` 은 보여 줄 줄을 알 때만, `-EndLine` 은 여러 줄일 때만 붙인다. html 에는 둘 다 붙이지 않는다.
+연 뒤에는 어떤 파일을 열었는지 한 줄로 알린다.
+열려 있는 md 는 고치면 저절로 다시 그려지므로 다시 열지 않는다. html 은 저절로 바뀌지 않으니 새로 고침(F5)하라고 알린다.
 
 ## 참조 읽기
 

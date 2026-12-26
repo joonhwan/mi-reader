@@ -1,6 +1,6 @@
 import { readListing } from '../files.ts';
 import { findRoot, parseListing, visibleEntries } from '../listing.ts';
-import { canonicalUrl } from '../paths.ts';
+import { canonicalUrl, isHtml } from '../paths.ts';
 import type { Entry } from '../types.ts';
 import { el } from './dom.ts';
 
@@ -16,6 +16,7 @@ async function renderFolder(dirUrl: string, fileUrl: string): Promise<HTMLElemen
 
 function file(entry: Entry, fileUrl: string): HTMLElement {
   const link = el('a', { href: entry.url, title: entry.name }, entry.name);
+  if (isHtml(entry.name)) link.target = '_blank';
   if (canonicalUrl(entry.url) === fileUrl) link.setAttribute('aria-current', 'page');
   return el('li', {}, link);
 }

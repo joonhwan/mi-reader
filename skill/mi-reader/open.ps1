@@ -1,4 +1,4 @@
-# Opens a markdown file in Chrome, optionally at a line. ASCII only: Windows PowerShell 5.1 misreads UTF-8 without BOM.
+# Opens a markdown or html file in Chrome, optionally at a line (markdown only). ASCII only: Windows PowerShell 5.1 misreads UTF-8 without BOM.
 param(
   [Parameter(Mandatory)] [string] $Path,
   [int] $Line,
