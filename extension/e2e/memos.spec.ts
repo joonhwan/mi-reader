@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { rmSync } from 'node:fs';
 import { type Repo, expect, test } from './fixtures.ts';
 
 const SRC = '# 결제\n\n## 3.2 재시도 정책\n\n실패하면 3회까지 재시도한다.\n\n다음 문단\n\n## 4.1 저장\n\n로컬 파일에 쓴다.\n';
@@ -193,4 +194,78 @@ test('저장소가 아니면 절대 경로를 복사한다', async ({ page, make
   await button(page, '복사').click();
   await expect(page.getByRole('status')).toHaveText('복사했습니다');
   expect(await readClipboard()).toBe(`${plain.path('a.md').replaceAll('\\', '/')}:1 "가나다"`);
+});
+
+const editor = (page: Page) => page.getByRole('textbox', { name: '메모' });
+test('메모를 쓰다가 본문의 글자를 선택해도 쓰던 글이 남는다', async ({ page }) => {
+  await select(page, '3회까지 재시도한다');
+  await button(page, '메모').click();
+  await page.keyboard.type('쓰던 글');
+  await page.getByText('로컬 파일에 쓴다.').dblclick();
+  await page.waitForTimeout(300);
+  await expect(editor(page)).toHaveValue('쓰던 글');
+  await button(page, '저장').click();
+  await expect(items(page)).toContainText(['쓰던 글']);
+  await page.evaluate(() => getSelection()!.removeAllRanges());
+  repo.write('docs/design.md', THREE + SRC);
+  await expect(page.getByText('새 줄')).toBeVisible({ timeout: 3000 });
+  expect(await page.evaluate(() => CSS.highlights.has('mi-pending'))).toBe(false);
+});
+
+test('메모를 쓰다가 다른 메모를 열거나 모두 복사하면 쓰던 글을 저장한다', async ({ page, readClipboard }) => {
+  await addMemo(page, '다음 문단', '처음');
+  await select(page, '3회까지 재시도한다');
+  await button(page, '메모').click();
+  await page.keyboard.type('쓰던 글');
+  await items(page).getByRole('button').click();
+  await expect(editor(page)).toHaveValue('처음');
+  await expect(items(page)).toHaveCount(2);
+  await editor(page).fill('고침');
+  await button(page, '모두 복사').click();
+  await expect(page.getByRole('status')).toHaveText('메모 2개를 복사했습니다');
+  expect(await readClipboard()).toBe(`${REF5}\n  → 쓰던 글\ndocs/design.md:7 (§3.2 재시도 정책) "다음 문단"\n  → 고침`);
+  await expect(items(page)).toHaveCount(0);
+  await expect(editor(page)).toBeHidden();
+});
+
+test('파일을 읽지 못해도 메모를 저장하고 모두 복사한다', async ({ page, readClipboard }) => {
+  await select(page, '3회까지 재시도한다');
+  await button(page, '메모').click();
+  await page.keyboard.type('확인');
+  rmSync(repo.path('docs/design.md'));
+  await page.keyboard.press('Enter');
+  await expect(items(page)).toContainText(['확인']);
+  await button(page, '모두 복사').click();
+  await expect(items(page)).toHaveCount(0);
+  expect(await readClipboard()).toBe(`${REF5}\n  → 확인`);
+});
+
+test('모두 복사를 거듭 눌러도 복사한 것과 되돌리기를 지킨다', async ({ page, readClipboard }) => {
+  await addMemo(page, '3회까지 재시도한다', '확인');
+  const copyAll = await button(page, '모두 복사').elementHandle();
+  await copyAll!.evaluate((e: HTMLElement) => { e.click(); e.click(); });
+  await expect(items(page)).toHaveCount(0);
+  await copyAll!.evaluate((e: HTMLElement) => e.click()); // 목록이 비워진 뒤에 닿은 클릭
+  await page.waitForTimeout(300);
+  expect(await readClipboard()).toBe(`${REF5}\n  → 확인`);
+  await button(page, '되돌리기').click();
+  await expect(items(page)).toHaveCount(1);
+});
+
+test('화면보다 긴 글을 선택해도 버튼이 화면 안에 뜬다', async ({ page, makeRepo }) => {
+  const long = makeRepo({ 'a.md': Array.from({ length: 200 }, (_, i) => `문단 ${i}`).join('\n\n') });
+  await page.goto(long.url('a.md'));
+  await page.locator('#mi-article').click();
+  await page.keyboard.press('Control+A');
+  await expect(button(page, '복사')).toBeInViewport();
+});
+
+test('큰 문서에서도 선택하면 버튼이 금방 뜬다', async ({ page, makeRepo }) => {
+  const big = makeRepo({ 'a.md': Array.from({ length: 6000 }, (_, i) => `문단 ${i} **굵게** 끝`).join('\n\n') });
+  await page.goto(big.url('a.md'));
+  await expect(page.locator('#mi-article p').first()).toBeVisible();
+  const began = Date.now();
+  await select(page, '문단 9 ');
+  await expect(button(page, '복사')).toBeVisible();
+  expect(Date.now() - began).toBeLessThan(700);
 });

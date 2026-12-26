@@ -88,3 +88,21 @@ test('잃었던 메모는 내용이 돌아오면 다시 찾는다', () => {
   expect(lost.memos[0]!.anchor.lines).toEqual([2, 2]);
   expect(placeMemos(index, 'v1', lost).memos[0]!.span).toEqual(at(index, '3회 재시도'));
 });
+
+const h = (text: string, line: number): Heading => ({ level: 1, text, slug: text, line });
+test('잠깐 다른 곳에 붙었어도 문서가 돌아오면 제자리로 온다', () => {
+  const whole = withHeadings([h('A', 1), h('B', 3)], 'A', '값을 저장한다', 'B', '꼭 저장한다');
+  const half = placeMemos(withHeadings([h('A', 1)], 'A', '값을 저장한다'), 'v2', memoSet('v1', whole, '저장한다', 1));
+  expect(placeMemos(whole, 'v1', half).memos[0]!.anchor).toMatchObject({ section: 'B', lines: [4, 4] });
+  const edited = withHeadings([h('A', 2), h('B', 4)], '새 줄', 'A', '값을 저장한다', 'B', '꼭 저장한다');
+  expect(placeMemos(edited, 'v3', half).memos[0]!.anchor).toMatchObject({ section: 'B', lines: [5, 5] });
+});
+test('되풀이되는 문장도 비었다가 그대로 돌아오면 제자리를 찾는다', () => {
+  const index = idx('같은 말', '같은 말', '같은 말');
+  const set = memoSet('v1', index, '같은 말', 1);
+  expect(placeMemos(index, 'v1', placeMemos(idx(''), 'v2', set)).memos[0]!.span).toEqual(set.memos[0]!.span);
+});
+test('앞뒤 글자까지 맞게 옮긴 자리는 새 기준이 된다', () => {
+  const moved = placeMemos(idx('머리', '가', '3회 재시도', '나'), 'v2', memoSet('v1', idx('가', '3회 재시도', '나'), '3회 재시도'));
+  expect(moved.memos[0]!.origin).toMatchObject({ version: 'v2', anchor: { lines: [3, 3] } });
+});

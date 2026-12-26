@@ -46,3 +46,8 @@ test('바뀌면 알린다', async () => {
   await store.update(old => ({ ...old, memos: [] }));
   expect(seen).toEqual([1, 0]);
 });
+test('origin 이 없던 때 저장한 메모도 읽는다', async () => {
+  const { origin, ...old } = set.memos[0]!;
+  data['memos:file:///D:/a.md'] = { version: 'v1', memos: [old] };
+  expect((await memoStore('file:///D:/a.md').load()).memos[0]!.origin).toEqual(origin);
+});

@@ -1,18 +1,17 @@
 import { makeAnchor, placeMemos, relocate } from './anchor.ts';
 import { type Doc, freshDoc } from './doc.ts';
+import { FileReadError } from './files.ts';
 import type { App } from './main.ts';
 import { memoStore } from './memos.ts';
 import { refPath } from './paths.ts';
 import { formatMemos, formatRef, sortMemos } from './reference.ts';
-import type { Anchor, Memo, MemoSet, Span } from './types.ts';
+import type { Anchor, Memo, MemoSet, Place, Span } from './types.ts';
 import { el } from './ui/dom.ts';
 import { memoAt, renderMarks, renderPanel } from './ui/memo-panel.ts';
-import { closePopup, openEditor, openPopup } from './ui/popup.ts';
+import { closePopup, commitEditor, isEditing, openEditor, openPopup } from './ui/popup.ts';
 import { toast } from './ui/toast.ts';
 
 const MOVED = '문서가 바뀌어 위치를 찾지 못했습니다';
-/** version 판의 문서에서 고른 위치 */
-type Picked = { anchor: Anchor; span: Span; version: string };
 
 /** 선택한 곳을 복사하고 메모를 다는 기능을 붙인다. */
 export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement): void {
@@ -33,7 +32,7 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
   }
   // --- 한 곳 복사 ---
   /** 고른 뒤에 파일이 바뀌었으면 새 문서에서 위치를 다시 찾는다. */
-  async function locate(picked: Picked): Promise<{ doc: Doc; found: { anchor: Anchor; span: Span } | null }> {
+  async function locate(picked: Place): Promise<{ doc: Doc; found: { anchor: Anchor; span: Span } | null }> {
     const doc = await freshDoc(app.doc);
     if (doc.version === picked.version) return { doc, found: picked };
     const span = relocate(doc.dom.index, picked.anchor);
@@ -57,7 +56,7 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
       toast(message);
     });
   };
-  const copyOne = (picked: Picked) => guard(async () => {
+  const copyOne = (picked: Place) => guard(async () => {
     const { found } = await locate(picked);
     if (!found) toast(MOVED);
     else await write(formatRef(await path(), found.anchor), '복사했습니다');
@@ -65,25 +64,39 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
   }, '복사하지 못했습니다');
 
   // --- 메모 ---
+  /** 파일이 잠깐 없거나 지워졌으면 마지막으로 읽은 문서를 쓴다. 메모는 파일이 돌아올 때 다시 자리를 찾는다. */
+  const latest = () => freshDoc(app.doc).catch((error: unknown) => {
+    if (error instanceof FileReadError) return app.doc;
+    throw error;
+  });
+  let saving: Promise<unknown> = Promise.resolve();
+  const save = (task: () => Promise<unknown>) => guard(async () => {
+    const done = task();
+    saving = Promise.all([saving, done.catch(() => {})]);
+    await done;
+  }, '메모를 저장하지 못했습니다')();
   function withEditor(at: DOMRect, note: string | null, done: Parameters<typeof openEditor>[2]): void {
+    commitEditor(); // 앞서 열린 입력창이 새 입력창의 표시까지 지우지 않게 먼저 마친다
     app.holdRefresh('memo', true);
     openEditor(at, note, result => {
       app.holdRefresh('memo', false);
       CSS.highlights.delete('mi-pending');
       done(result);
+      later(); // 쓰는 동안 본문에서 선택한 것이 있으면 이제 버튼을 띄운다
     });
   }
-  function add(picked: Picked, at: DOMRect): void {
-    // 입력창으로 옮겨 가면 선택이 풀리므로 어디를 골랐는지 따로 표시한다.
-    CSS.highlights.set('mi-pending', new Highlight(...app.doc.dom.rangesOf(picked.span)));
+  function add(picked: Place, at: DOMRect): void {
     withEditor(at, null, result => {
       if (result.type !== 'save') return;
-      guard(async () => {
-        const { doc, found } = await locate(picked);
-        const memo: Memo = { id: crypto.randomUUID(), note: result.note, ...(found ? { anchor: found.anchor, span: found.span } : { anchor: picked.anchor, span: null }) };
-        await store.update(stored => ({ version: doc.version, memos: [...place(doc, stored).memos, memo] }));
-      }, '메모를 저장하지 못했습니다')();
+      const { version, anchor, span } = picked;
+      const added = { version, memos: [{ id: crypto.randomUUID(), note: result.note, anchor, span, origin: picked }] };
+      save(async () => {
+        const doc = await latest();
+        await store.update(stored => ({ version: doc.version, memos: [...place(doc, stored).memos, ...place(doc, added).memos] }));
+      });
     });
+    // 입력창으로 옮겨 가면 선택이 풀리므로 어디를 골랐는지 따로 표시한다.
+    CSS.highlights.set('mi-pending', new Highlight(...app.doc.dom.rangesOf(picked.span)));
   }
   function edit(memo: Memo, from: HTMLElement): void {
     const target = memo.span && app.doc.dom.rangesOf(memo.span)[0];
@@ -93,23 +106,34 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
     }
     withEditor((target ?? from).getBoundingClientRect(), memo.note, result => {
       if (result.type === 'cancel') return;
-      guard(async () => {
-        await store.update(stored => ({
-          ...stored,
-          memos: result.type === 'delete' ? stored.memos.filter(other => other.id !== memo.id)
-            : stored.memos.map(other => (other.id === memo.id ? { ...other, note: result.note } : other)),
-        }));
-      }, '메모를 저장하지 못했습니다')();
+      save(() => store.update(stored => ({
+        ...stored,
+        memos: result.type === 'delete' ? stored.memos.filter(other => other.id !== memo.id)
+          : stored.memos.map(other => (other.id === memo.id ? { ...other, note: result.note } : other)),
+      })));
     });
   }
+  let copying = false;
   const copyAll = guard(async () => {
-    const doc = await freshDoc(app.doc);
+    if (copying) return;
+    copying = true;
+    try {
+      await copyAndClear();
+    } finally {
+      copying = false;
+    }
+  }, '복사하지 못했습니다');
+  async function copyAndClear(): Promise<void> {
+    commitEditor();
+    await saving;
+    const doc = await latest();
     const copied = place(doc, await store.load());
+    if (!copied.memos.length) return; // 목록이 비워진 뒤에 닿은 클릭이 복사한 것을 지우지 않게 한다
     if (!await write(formatMemos(await path(), copied.memos), `메모 ${copied.memos.length}개를 복사했습니다`)) return;
     undo = copied;
     const ids = new Set(copied.memos.map(memo => memo.id));
     await store.update(stored => ({ ...stored, memos: stored.memos.filter(memo => !ids.has(memo.id)) }));
-  }, '복사하지 못했습니다');
+  }
   const restore = guard(async () => {
     const { doc } = app;
     const cleared = undo;
@@ -127,6 +151,7 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
   let timer: ReturnType<typeof setTimeout> | undefined;
   let offered = false;
   function offer(): void {
+    if (isEditing()) return; // 쓰던 메모를 버튼으로 덮지 않는다
     const selection = getSelection();
     const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
     const span = range && app.doc.dom.spanOf(range);
@@ -136,7 +161,7 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
       offered = false;
       return;
     }
-    const picked: Picked = { ...made, version: app.doc.version };
+    const picked: Place = { ...made, version: app.doc.version };
     const at = app.doc.dom.rangesOf(made.span).at(-1)!.getBoundingClientRect();
     offered = true;
     openPopup(at, el('div', { class: 'mi-actions' },

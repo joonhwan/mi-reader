@@ -77,3 +77,9 @@ test('제목과 색인을 함께 만든다', () => {
   const headings = [{ level: 1, text: '가', slug: '가', line: 1 }];
   expect(indexDom(root, headings).index.headings).toBe(headings);
 });
+test('빈 줄이 든 HTML 표의 칸도 제 줄을 안다', () => {
+  const { dom } = setup('<table>\n\n<tr><td>첫째</td></tr>\n\n<tr>\n\n<td>둘째</td>\n\n</tr>\n\n</table>\n\n<!-- 주석 -->\n\n뒤\n');
+  expect(dom.index.linesOf(dom.spanOf(range('첫째'))!)).toEqual([3, 3]);
+  expect(dom.index.linesOf(dom.spanOf(range('둘째'))!)).toEqual([7, 7]);
+  expect(dom.index.linesOf(dom.spanOf(range('뒤'))!)).toEqual([15, 15]);
+});

@@ -57,8 +57,8 @@ test('위험한 HTML 을 지운다', () => {
 });
 test('표 정렬을 지킨다', () => expect(dom('|가|\n|--:|\n|1|\n').querySelector('td')!.align).toBe('right'));
 test('HTML 블록의 줄 범위', () => {
-  expect(renderMarkdown('가\n\n<div>\n나\n</div>\n').html).toContain('data-b="3-5"');
-  expect(renderMarkdown('가\n\n<div>\n나\n</div>\n\n다\n').html).toContain('data-b="3-5"');
+  expect(renderMarkdown('가\n\n<div>\n나\n</div>\n').html).toContain('<!--mi:3-5-->');
+  expect(renderMarkdown('가\n\n<div>\n나\n</div>\n\n다\n').html).toContain('<!--mi:3-5-->');
 });
 
 test('제목', () => expect(renderMarkdown('# 3.2 재시도 `정책`\n\n# 같음\n# 같음\n\n두 줄\n제목\n===\n').headings).toEqual([
@@ -104,3 +104,28 @@ test('여러 줄에 걸친 강조를 줄마다 나눈다', () =>
     '<span class="a">1<span class="b">2</span></span>',
     '<span class="a"><span class="b">3</span></span>4',
   ]));
+
+test('원문과 표기가 다른 글자가 있어도 다음 줄의 비슷한 글자로 건너뛰지 않는다', () => {
+  let body = dom('앞\n\n저장\\_경로 는 필수다 w3\n저장_경로 는 필수다 w4\n끝 w5\n');
+  for (const n of [3, 4, 5]) expect(lineOf(body, `w${n}`)).toBe(n);
+  body = dom('**입력** &amp; **출력w1**\n**저장** & **복구w2**\n끝 w3\n');
+  for (const n of [1, 2, 3]) expect(lineOf(body, `w${n}`)).toBe(n);
+});
+test('줄을 넘는 링크 주소와 태그 뒤의 줄 번호', () => {
+  const body = dom('[가](http://a.b\n"제목") w2 http://c.d/url\n<span\ntitle="x">나 w4</span> ![그\n림](x.png) w5\n끝 w6\n');
+  for (const n of [2, 4, 5, 6]) expect(lineOf(body, `w${n}`)).toBe(n);
+  expect(lineOf(body, 'c.d/url')).toBe(2);
+});
+test('제목 앞의 가로줄은 앞머리가 아니다', () => {
+  expect(dom('---\n# 제목\n\n본문\n\n---\n끝\n').textContent).toContain('본문');
+  expect(dom('---\n# 설명\ntitle: x\n---\n끝\n').textContent).not.toContain('title');
+});
+test('빈 줄이 없는 긴 글도 금방 그린다', () => {
+  const source = Array.from({ length: 6000 }, (_, i) => `2026-12-26 INFO **단계** ${i} \`완료\``).join('\n');
+  const began = performance.now();
+  renderMarkdown(source);
+  expect(performance.now() - began).toBeLessThan(4000);
+});
+test('참조 정의 아래 글의 줄 번호', () => expect(lineOf(dom('[a]: http://x.y\n뒤 w2\n[a] w3\n'), 'w2')).toBe(2));
+test('문서에 있던 주석의 내용은 버린다', () =>
+  expect(renderMarkdown('가 <!-- 비밀 --> 나\n\n<!-- 비밀 <img src=x onerror=alert(1)> -->\n').html).not.toMatch(/비밀|onerror/));

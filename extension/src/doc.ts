@@ -14,7 +14,7 @@ export type Doc = {
 };
 
 /** 렌더링이나 색인 만드는 방법을 바꿔 구간이 달라지면 올린다. 저장된 메모가 위치를 다시 찾는다. */
-const INDEX_VERSION = 1;
+const INDEX_VERSION = 2;
 
 /** cyrb53. 문서가 바뀌었는지만 가리므로 암호용 해시일 필요가 없다. */
 function hash(text: string): string {

@@ -15,10 +15,11 @@ test('긴 문구는 40자에서 자른다', () => {
   expect(formatRef('a.md', { ...a, section: null, quote: '😀'.repeat(40) })).toBe(`a.md:42 "${'😀'.repeat(40)}"`);
 });
 test('메모 목록은 문서 순서, 잃은 메모는 맨 뒤', () => {
-  const memo = (quote: string, line: number, note: string, start: number | null): Memo => ({
-    id: quote, note, anchor: { ...a, section: null, quote, lines: [line, line] },
-    span: start === null ? null : { start, end: start + 1 },
-  });
+  const memo = (quote: string, line: number, note: string, start: number | null): Memo => {
+    const anchor = { ...a, section: null, quote, lines: [line, line] as [number, number] };
+    const span = { start: start ?? 0, end: (start ?? 0) + 1 };
+    return { id: quote, note, anchor, span: start === null ? null : span, origin: { version: 'v1', anchor, span } };
+  };
   const memos = [memo('가', 88, '  \n', 50), memo('라', 9, '', null), memo('다', 7, '확인', null), memo('나', 42, '첫 줄\n둘째 줄\n', 10)];
   expect(formatMemos('a.md', memos)).toBe([
     'a.md:42 "나"', '  → 첫 줄', '    둘째 줄',

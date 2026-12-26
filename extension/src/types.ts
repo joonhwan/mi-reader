@@ -13,7 +13,12 @@ export type Anchor = {
   section: string | null;
   lines: LineRange;
 };
-/** span 이 null 이면 위치를 잃은 메모다. */
-export type Memo = { id: string; note: string; anchor: Anchor; span: Span | null };
+/** version 판의 문서에서 확실히 아는 위치 */
+export type Place = { version: string; anchor: Anchor; span: Span };
+/**
+ * anchor 와 span 은 지금 문서에서 찾은 위치다. span 이 null 이면 위치를 잃은 메모다.
+ * 다시 찾을 때는 origin 에서 출발한다. 문구만 맞아 잠깐 다른 곳에 붙었어도 처음 위치를 잊지 않는다.
+ */
+export type Memo = { id: string; note: string; anchor: Anchor; span: Span | null; origin: Place };
 /** version 은 span 이 가리키는 문서의 판이다. */
 export type MemoSet = { version: string; memos: Memo[] };

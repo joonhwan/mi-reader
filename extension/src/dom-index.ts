@@ -1,3 +1,4 @@
+import { LINE_MARK } from './render/lines.ts';
 import { type DocIndex, type Piece, buildIndex } from './text-index.ts';
 import type { Heading, LineRange, Span } from './types.ts';
 
@@ -14,14 +15,31 @@ export type DomIndex = {
 
 const BLOCKS = 'p,li,h1,h2,h3,h4,h5,h6,td,th,caption,pre,blockquote,div,summary,details,dt,dd,figcaption,section,article';
 
+/** 앞은 모두 거짓이고 뒤는 모두 참인 [0, length) 에서 처음 참인 자리. 없으면 length */
+function lowerBound(length: number, test: (k: number) => boolean): number {
+  let [low, high] = [0, length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (test(middle)) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
+
 export function indexDom(root: HTMLElement, headings: Heading[]): DomIndex {
+  /** 본문 순서의 글자 노드. 그림으로 바뀌어 화면에서 빠진 것은 live 에 없다. */
   const nodes: Text[] = [];
   const pieces: Piece[] = [];
   let range: LineRange = [1, 1];
   let block = 0;
   let owner: Element | null = null;
-  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_COMMENT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeType === Node.COMMENT_NODE) {
+      const [first, last] = node.nodeValue!.slice(LINE_MARK.length).split('-').map(Number);
+      if (first && last) range = [first, last];
+      continue;
+    }
     if (node.nodeType === Node.ELEMENT_NODE) {
       const element = node as HTMLElement;
       const [first, last] = element.dataset?.b?.split('-').map(Number) ?? [];
@@ -39,6 +57,7 @@ export function indexDom(root: HTMLElement, headings: Heading[]): DomIndex {
     pieces.push({ text: text.data, lines: line ? [line, line] : range, block });
   }
   const index = buildIndex(pieces, headings);
+  let live = nodes.map((_, i) => i);
   const aliases: { element: Element; span: Span }[] = [];
 
   /** 글자 노드 i 의 [from, to) 에서 공백이 아닌 글자가 차지하는 구간 */
@@ -64,43 +83,54 @@ export function indexDom(root: HTMLElement, headings: Heading[]): DomIndex {
   return {
     index,
     spanOf(selection) {
+      // 큰 문서에서 선택할 때마다 모든 글자를 보면 화면이 멈춘다. 걸친 글자의 양 끝만 찾는다.
+      const first = lowerBound(live.length, k => selection.comparePoint(nodes[live[k]!]!, nodes[live[k]!]!.length) >= 0);
+      const last = lowerBound(live.length, k => selection.comparePoint(nodes[live[k]!]!, 0) > 0) - 1;
+      const part = (k: number) => {
+        const node = nodes[live[k]!]!;
+        return spanIn(live[k]!, node === selection.startContainer ? selection.startOffset : 0,
+          node === selection.endContainer ? selection.endOffset : node.length);
+      };
       let span: Span | null = null;
-      nodes.forEach((node, i) => {
-        if (!selection.intersectsNode(node)) return;
-        const from = node === selection.startContainer ? selection.startOffset : 0;
-        const to = node === selection.endContainer ? selection.endOffset : node.length;
-        span = union(span, spanIn(i, from, to));
-      });
+      for (let k = first; k <= last && !span; k++) span = part(k);
+      for (let k = last; k >= first && span; k--) {
+        const end = part(k);
+        if (!end) continue;
+        span = union(span, end);
+        break;
+      }
       for (const alias of aliases) if (covers(selection, alias.element)) span = union(span, alias.span);
       return span;
     },
     rangesOf({ start, end }) {
-      const ranges: Range[] = [];
-      nodes.forEach((node, i) => {
-        if (!root.contains(node)) return;
+      const found: { at: number; range: Range }[] = [];
+      for (const i of live) {
+        const node = nodes[i]!;
         const offsets = index.offsets[i]!;
+        if (!node.length || offsets.at(-1)! < start || offsets[0]! >= end) continue;
         const inside = (k: number) => !/\s/.test(node.data[k]!) && offsets[k]! >= start && offsets[k]! < end;
         let from = 0;
         let to = node.length;
         while (from < to && !inside(from)) from++;
         while (to > from && !inside(to - 1)) to--;
-        if (from === to) return;
+        if (from === to) continue;
         const range = node.ownerDocument.createRange();
         range.setStart(node, from);
         range.setEnd(node, to);
-        ranges.push(range);
-      });
+        found.push({ at: offsets[from]!, range });
+      }
       for (const { element, span } of aliases) {
         if (span.start >= end || span.end <= start) continue;
         const range = element.ownerDocument.createRange();
         range.selectNodeContents(element);
-        ranges.push(range);
+        found.push({ at: span.start, range });
       }
-      return ranges.sort((a, b) => a.compareBoundaryPoints(Range.START_TO_START, b));
+      return found.sort((a, b) => a.at - b.at).map(({ range }) => range);
     },
     alias(from, to) {
       const span = nodes.reduce<Span | null>((sum, node, i) => (from.contains(node) ? union(sum, spanIn(i, 0, node.length)) : sum), null);
       if (span) aliases.push({ element: to, span });
+      live = live.filter(i => !from.contains(nodes[i]!));
     },
   };
 }

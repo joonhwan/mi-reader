@@ -1,5 +1,5 @@
 import type { DocIndex } from './text-index.ts';
-import type { Anchor, MemoSet, Span } from './types.ts';
+import type { Anchor, Memo, MemoSet, Span } from './types.ts';
 
 const CONTEXT = 32;
 
@@ -40,15 +40,19 @@ export function relocate(index: DocIndex, anchor: Anchor): Span | null {
   return found.length === 1 ? found[0]! : null;
 }
 
-/** 메모를 version 판의 문서에 맞춘다. 위치를 잃은 메모는 옛 anchor 를 지켜 나중에 다시 찾을 수 있게 한다. */
+function placeMemo(index: DocIndex, version: string, memo: Memo): Memo {
+  const { origin } = memo;
+  if (origin.version === version) return { ...memo, anchor: origin.anchor, span: origin.span };
+  const span = relocate(index, origin.anchor);
+  const placed = span && makeAnchor(index, span);
+  if (!placed) return { ...memo, anchor: origin.anchor, span: null };
+  const { before, after } = origin.anchor;
+  const sure = index.text.endsWith(before, placed.span.start) && index.text.startsWith(after, placed.span.end);
+  return { ...memo, ...placed, origin: sure ? { version, ...placed } : origin };
+}
+
+/** 메모를 version 판의 문서에 맞춘다. */
 export function placeMemos(index: DocIndex, version: string, set: MemoSet): MemoSet {
   if (set.version === version) return set;
-  return {
-    version,
-    memos: set.memos.map(memo => {
-      const span = relocate(index, memo.anchor);
-      const placed = span && makeAnchor(index, span);
-      return placed ? { ...memo, ...placed } : { ...memo, span: null };
-    }),
-  };
+  return { version, memos: set.memos.map(memo => placeMemo(index, version, memo)) };
 }

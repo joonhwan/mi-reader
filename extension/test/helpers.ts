@@ -15,5 +15,7 @@ export function at(index: DocIndex, word: string, nth = 0): Span {
   return { start, end: start + word.length };
 }
 export const sel = (index: DocIndex, word: string, nth = 0): [DocIndex, Span] => [index, at(index, word, nth)];
-export const memoSet = (version: string, index: DocIndex, word: string, nth = 0): MemoSet =>
-  ({ version, memos: [{ id: '1', note: '', ...makeAnchor(...sel(index, word, nth))! }] });
+export const memoSet = (version: string, index: DocIndex, word: string, nth = 0): MemoSet => {
+  const made = makeAnchor(...sel(index, word, nth))!;
+  return { version, memos: [{ id: '1', note: '', ...made, origin: { version, ...made } }] };
+};
