@@ -1,6 +1,6 @@
 # mi-reader 기획 인계
 
-2026-12-26 에 herdr-app 폴더의 Claude Code 세션에서 시작한 기획을 이어받기 위한 문서다.
+2026-12-26 에 herdr-app 폴더의 Claude Code 세션에서 시작한 기획을 이어받기 위한 문서다. 지금 상태와 쓰는 방법은 `README.md` 를 본다.
 superpowers 의 brainstorming 스킬로 진행하던 중이다.
 
 ## 지금 어디까지 왔나
@@ -14,7 +14,8 @@ superpowers 의 brainstorming 스킬로 진행하던 중이다.
 - [x] 설계 문서 작성: `docs/superpowers/specs/2026-12-26-mi-reader-design.md`
 - [x] 설계 문서 사용자 승인
 - [x] 구현 계획 작성: `docs/superpowers/plans/2026-12-26-mi-reader.md`
-- [ ] **구현 계획 확인받고 실행 방법 정하기. 여기서 이어간다**
+- [x] 구현 (`feat/mi-reader` 브랜치)
+- [ ] **사용자의 Chrome 과 회사 PC 에서 확인. 여기서 이어간다**
 
 결정된 내용은 설계 문서가 기준이다. 아래는 거기까지 온 과정이다.
 
