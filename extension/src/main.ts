@@ -1,3 +1,4 @@
+import { mountAnnotations } from './annotate.ts';
 import { type Doc, buildDoc, freshDoc } from './doc.ts';
 import { FileReadError, readText } from './files.ts';
 import { parseHash } from './hash.ts';
@@ -109,6 +110,7 @@ async function start(): Promise<void> {
   });
 
   show(app.doc);
+  mountAnnotations(app, layout.main, layout.memos);
   reveal();
   await drawDiagrams(app.doc, theme.current());
   goToHash();

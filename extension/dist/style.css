@@ -65,6 +65,7 @@ html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 
 ::highlight(mi-target) { background-color: var(--target); }
 ::highlight(mi-memo) { background-color: var(--memo); }
+::highlight(mi-pending) { background-color: var(--target); }
 
 /* 양쪽 패널 */
 .mi-panel {
@@ -98,8 +99,7 @@ html[data-theme] .mi-side .mi-toggle { align-self: flex-start; }
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 30; padding: 9px 16px; border-radius: 8px;
   background: var(--text); color: var(--bg); font-size: 14px; user-select: none;
 }
-.mi-toast { bottom: 28px; display: flex; gap: 12px; align-items: center; }
-html[data-theme] .mi-toast button { background: none; border-color: currentColor; }
+.mi-toast { bottom: 28px; }
 .mi-notice { top: 14px; background: var(--caution); color: var(--bg); }
 
 /* 폴더 탐색기 */
@@ -114,3 +114,33 @@ html[data-theme] .mi-explorer nav button {
 .mi-explorer nav button::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); }
 .mi-explorer nav button[aria-expanded="true"]::before { content: "▾"; }
 .mi-explorer nav li > a { padding-left: 22px; }
+
+/* 선택하면 뜨는 버튼과 메모 입력창 */
+.mi-popup {
+  position: absolute; z-index: 20; padding: 6px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--panel); box-shadow: 0 6px 20px rgb(0 0 0 / .18); user-select: none; font-size: 14px;
+}
+.mi-actions { display: flex; gap: 6px; }
+.mi-popup textarea {
+  display: block; width: 320px; box-sizing: border-box; margin-bottom: 6px; padding: 8px; resize: vertical;
+  font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+}
+html[data-theme] .mi-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+html[data-theme] .mi-danger { margin-left: auto; color: var(--caution); }
+
+/* 메모 번호와 목록 */
+.mi-marks { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+html[data-theme] .mi-badge {
+  position: absolute; min-width: 18px; height: 18px; padding: 0 4px; border: 0; border-radius: 9px; pointer-events: auto;
+  background: var(--accent); color: var(--bg); font-size: 11px; line-height: 18px; font-weight: 700;
+}
+.mi-side section { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+.mi-side section:empty { display: none; }
+.mi-side section h2 { margin: 0 0 8px; font-size: 14px; }
+.mi-side section > button { margin-right: 6px; }
+.mi-side ol { list-style: none; margin: 0 0 10px; padding: 0; }
+html[data-theme] .mi-side li button { display: block; width: 100%; margin-bottom: 6px; padding: 7px 9px; text-align: left; }
+.mi-side li q { color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mi-side .mi-number { float: left; margin-right: 7px; color: var(--accent); font-weight: 700; }
+.mi-side .mi-note { white-space: pre-line; overflow-wrap: anywhere; }
+.mi-side .mi-lost { color: var(--caution); }

@@ -2,13 +2,12 @@ import { el } from './dom.ts';
 
 let shown: { element: HTMLElement; timer: ReturnType<typeof setTimeout> } | undefined;
 
-/** 화면 아래에 잠깐 알린다. 할 일이 붙은 알림은 더 오래 둔다. */
-export function toast(message: string, action?: { label: string; run(): void }): void {
+/** 화면 아래에 잠깐 알린다. */
+export function toast(message: string): void {
   dismiss();
   const element = el('div', { class: 'mi-toast', role: 'status' }, message);
-  if (action) element.append(el('button', { type: 'button', onclick: () => { dismiss(); action.run(); } }, action.label));
   document.body.append(element);
-  shown = { element, timer: setTimeout(dismiss, action ? 15_000 : 4_000) };
+  shown = { element, timer: setTimeout(dismiss, 4000) };
 }
 
 function dismiss(): void {
