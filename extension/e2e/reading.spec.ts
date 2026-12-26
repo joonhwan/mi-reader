@@ -267,3 +267,46 @@ test('본문 좌우 여백을 고르면 읽던 자리를 지키고, 그대로 �
   await page.setViewportSize(size); // 창이 좁아져도 본문이 넘치지 않는다
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('창이 좁으면 패널을 접고, 펴면 본문 위에 겹친다', async ({ page, makeRepo }) => {
+  const size = page.viewportSize()!;
+  const repo = makeRepo({ 'a.md': `# 하나\n\n${long(60)}\n## 둘\n\n${long(60)}`, 'b.md': '# 나\n' });
+  await page.goto(repo.url('a.md'));
+  const toc = page.getByRole('navigation', { name: '목차' });
+  const tree = page.getByRole('navigation', { name: '폴더 탐색기' });
+  const main = async () => (await page.locator('main').boundingBox())!;
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  await expect(toc).toBeVisible();
+
+  await page.setViewportSize({ width: 900, height: 700 });
+  await expect(toc).toBeHidden();
+  await expect(tree).toBeVisible();
+
+  await page.setViewportSize({ width: 420, height: 700 });
+  await expect(tree).toBeHidden();
+  const before = await main();
+  expect(before.width).toBe(420 - 42 * 2);
+  await page.getByRole('button', { name: '목차 펼치기' }).click();
+  await expect(toc).toBeVisible();
+  expect(await main()).toEqual(before);
+  expect(await fits()).toBe(true);
+  await toc.getByRole('link', { name: '둘' }).click();
+  await expect(page.getByRole('heading', { name: '둘' })).toBeInViewport();
+  await expect(toc).toBeHidden();
+  await page.getByRole('button', { name: '탐색기 펼치기' }).click();
+  await expect(tree.getByRole('link', { name: 'b.md' })).toBeInViewport({ ratio: 1 });
+  expect((await main()).width).toBe(before.width);
+  await page.getByRole('button', { name: '설정' }).click();
+  await expect(page.getByRole('dialog', { name: '설정' })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await page.mouse.click(370, 500); // 본문
+  await expect(tree).toBeHidden();
+  expect(await fits()).toBe(true);
+
+  await page.setViewportSize(size); // 좁은 창에서 접힌 것은 기억하지 않는다
+  await expect(toc).toBeVisible();
+  await expect(tree).toBeVisible();
+  await page.reload();
+  await expect(toc).toBeVisible();
+  await expect(tree).toBeVisible();
+});

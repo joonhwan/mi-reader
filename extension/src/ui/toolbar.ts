@@ -63,7 +63,7 @@ export function settingsButton(settings: Settings): HTMLElement {
   // toggle 은 이미 그린 뒤에 와서 창이 튀어 보인다.
   dialog.addEventListener('beforetoggle', () => {
     const { left, bottom } = button.getBoundingClientRect();
-    dialog.style.left = `${left}px`;
+    dialog.style.left = `${Math.max(0, Math.min(left, innerWidth - 272))}px`; // 창 너비 264 와 틈 8
     dialog.style.top = `${bottom + 6}px`;
   });
   document.body.append(dialog);

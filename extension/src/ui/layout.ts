@@ -4,18 +4,37 @@ import { icon, setTabIcon, wordmark } from './icons.ts';
 
 export type Layout = { explorer: HTMLElement; main: HTMLElement; toc: HTMLElement; memos: HTMLElement; tools: HTMLElement };
 
-/** 패널을 접고 펴는 버튼을 붙이고, 접은 상태를 기억한다. */
-function foldable(aside: HTMLElement, key: 'explorer' | 'side', name: string, open: boolean): HTMLElement {
+/** 창이 이보다 좁으면 패널을 접어 두고, 펴면 본문 위에 겹친다. */
+const NARROW = { explorer: '(max-width: 760px)', side: '(max-width: 1000px)' };
+
+/** 패널을 접고 펴는 버튼을 붙인다. 좁은 창에서 접고 편 것은 잠깐 보려는 것이라 save 를 부르지 않는다. */
+function foldable(aside: HTMLElement, key: 'explorer' | 'side', name: string, wanted: boolean, save: (open: boolean) => void): HTMLElement {
+  const narrow = matchMedia(NARROW[key]);
   const button = el('button', { type: 'button', class: 'mi-tool mi-toggle', onclick: () => {
-    set(aside.classList.contains('mi-closed'));
-    void saveSettings({ [key]: !aside.classList.contains('mi-closed') });
+    const open = aside.classList.contains('mi-closed');
+    set(open);
+    if (narrow.matches) return;
+    wanted = open;
+    save(open);
   } }, icon(key));
-  const set = (visible: boolean) => {
-    aside.classList.toggle('mi-closed', !visible);
-    button.setAttribute('aria-label', `${name} ${visible ? '접기' : '펼치기'}`);
+  const set = (open: boolean) => {
+    aside.classList.toggle('mi-closed', !open);
+    button.setAttribute('aria-label', `${name} ${open ? '접기' : '펼치기'}`);
     button.title = button.getAttribute('aria-label')!;
   };
-  set(open);
+  const fit = () => {
+    aside.classList.toggle('mi-narrow', narrow.matches);
+    set(wanted && !narrow.matches);
+  };
+  narrow.addEventListener('change', fit);
+  fit();
+  // 겹쳐 뜬 패널은 다른 곳을 누르거나, 갈 곳을 고르면 비켜난다.
+  document.addEventListener('pointerdown', event => {
+    if (narrow.matches && !aside.contains(event.target as Node) && (event.target as Element).closest('main, .mi-panel')) set(false);
+  });
+  aside.addEventListener('click', event => {
+    if (narrow.matches && (event.target as Element).closest('nav a, ol button')) set(false);
+  });
   return button;
 }
 
@@ -25,12 +44,13 @@ function resizable(aside: HTMLElement, key: 'explorer' | 'side', name: string, w
   const grip = el('div', { class: 'mi-grip', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': `${name} 너비`,
     'aria-valuemin': String(MIN_WIDTH), title: '끌어서 너비 조절, 두 번 눌러 처음 너비로' });
   const outward = key === 'explorer' ? 1 : -1; // 오른쪽 패널은 왼쪽으로 끌어야 넓어진다
+  const limit = () => Math.round(innerWidth * (aside.classList.contains('mi-narrow') ? 0.8 : 0.4)); // style.css 의 --mi-max 와 같다
   const show = (next: number) => {
     aside.style.setProperty('--mi-width', `${next}px`);
     grip.setAttribute('aria-valuenow', String(next));
-    grip.setAttribute('aria-valuemax', String(Math.round(innerWidth * 0.4))); // style.css 의 max-width 와 같다
+    grip.setAttribute('aria-valuemax', String(limit()));
   };
-  const resize = (next: number) => show(Math.round(Math.max(MIN_WIDTH, Math.min(innerWidth * 0.4, next))));
+  const resize = (next: number) => show(Math.round(Math.max(MIN_WIDTH, Math.min(limit(), next))));
   const save = () => void saveSettings({ [`${key}Width`]: Number(grip.getAttribute('aria-valuenow')) });
 
   let drag: { x: number; width: number; moved: boolean } | null = null;
@@ -90,9 +110,9 @@ export function createLayout(settings: Settings): Layout {
   const main = el('main');
   const head = createHead(tools);
   const left = el('aside', { class: 'mi-panel mi-explorer' }, head, el('div', { class: 'mi-panel-body' }, explorer));
-  head.append(foldable(left, 'explorer', '탐색기', settings.explorer));
+  head.append(foldable(left, 'explorer', '탐색기', settings.explorer, explorer => void saveSettings({ explorer })));
   const right = el('aside', { class: 'mi-panel mi-side' }, memos, el('div', { class: 'mi-panel-body' }, toc));
-  right.prepend(foldable(right, 'side', '목차', settings.side));
+  right.prepend(foldable(right, 'side', '목차', settings.side, side => void saveSettings({ side })));
   resizable(left, 'explorer', '탐색기', settings.explorerWidth);
   resizable(right, 'side', '목차', settings.sideWidth);
   for (const panel of [left, right]) showFullOnHover(panel);
@@ -105,7 +125,9 @@ export function createHelpLayout(settings: Settings): Pick<Layout, 'main' | 'toc
   const toc = createToc();
   const tools = el('div', { class: 'mi-tools' });
   const main = el('main');
-  const left = el('aside', { class: 'mi-panel mi-explorer' }, createHead(tools), el('div', { class: 'mi-panel-body' }, toc));
+  const head = createHead(tools);
+  const left = el('aside', { class: 'mi-panel mi-explorer' }, head, el('div', { class: 'mi-panel-body' }, toc));
+  head.append(foldable(left, 'explorer', '목차', true, () => {}));
   resizable(left, 'explorer', '목차', settings.explorerWidth);
   showFullOnHover(left);
   document.body.replaceChildren(left, main);
