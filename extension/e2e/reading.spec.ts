@@ -156,3 +156,26 @@ test('탐색기를 접어도 로고와 버튼은 남는다', async ({ page, make
   await expect(page.locator('.mi-brand .mi-icon')).toBeInViewport({ ratio: 1 });
   for (const name of ['테마', '설정', '도움말']) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
 });
+
+test('본문 글자 크기를 바꾸면 읽던 자리를 지키고, 그대로 남는다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': long(200) });
+  await page.goto(repo.url('a.md'));
+  const article = page.locator('#mi-article');
+  await expect(article).toContainText('문단 200번');
+  const size = () => article.evaluate(e => getComputedStyle(e).fontSize);
+  const paragraph = page.getByText('문단 120번', { exact: true });
+  const top = async () => (await paragraph.boundingBox())!.y;
+  expect(await size()).toBe('16px');
+  await paragraph.evaluate(e => scrollTo(0, window.scrollY + e.getBoundingClientRect().top - 5));
+  await page.getByRole('button', { name: '설정' }).click();
+  const slider = page.getByRole('slider', { name: '본문 글자 크기' });
+  await slider.focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('dialog', { name: '설정' })).toContainText('150%');
+  expect(await size()).toBe('24px');
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect(Math.abs((await top()) - 5)).toBeLessThan(15);
+  await page.reload();
+  await expect(article).toContainText('문단 200번');
+  expect(await size()).toBe('24px');
+});

@@ -26,7 +26,8 @@ html[data-theme] body {
 html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 
 /* 본문 */
-#mi-article { max-width: 860px; margin: 0 auto; padding: 40px 48px 50vh; overflow-wrap: anywhere; word-break: keep-all; }
+/* 설정에서 고른 크기. 너비도 em 이라 한 줄에 들어가는 글자 수는 그대로다. */
+#mi-article { font-size: calc(16px * var(--mi-scale, 1)); max-width: 53.75em; margin: 0 auto; padding: 40px 48px 50vh; overflow-wrap: anywhere; word-break: keep-all; }
 #mi-article > :first-child { margin-top: 0; }
 #mi-article :is(h1, h2, h3, h4, h5, h6) { line-height: 1.35; margin: 1.8em 0 .6em; scroll-margin-top: 24px; }
 #mi-article h1 { font-size: 1.9em; }
@@ -115,6 +116,11 @@ html[data-theme] .mi-tool:hover { border-color: transparent; background: var(--a
 }
 #mi-settings fieldset { margin: 0; padding: 0; border: 0; }
 #mi-settings legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+#mi-settings strong { font-size: 14px; font-weight: 600; }
+.mi-scale { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.mi-scale > div { display: flex; justify-content: space-between; }
+.mi-scale input { width: 100%; margin: 8px 0 0; accent-color: var(--accent); }
+#mi-settings .mi-scale p { margin-top: 4px; }
 #mi-settings p { margin: 10px 0 0; color: var(--muted); }
 .mi-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .mi-colors input { position: absolute; opacity: 0; }
