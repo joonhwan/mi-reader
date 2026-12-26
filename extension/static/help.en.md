@@ -105,6 +105,7 @@ file:///D:/repo/docs/design.md#L42-L45
 - In a narrow window the panels fold by themselves, leaving only a button in each top corner. In a very narrow window the buttons also hide while you scroll down, and come back when you scroll up a little. A panel you open there floats over the document, and folds again when you click the document or choose where to go.
 - Hover over text cut off with an ellipsis (…) in a panel to see all of it.
 - The theme, settings, and help buttons are next to the logo in the top left corner. They stay there when the explorer is folded. In a narrow window, open the explorer to see them.
+- Click an image to enlarge it without leaving the page. For a mermaid diagram, hover over it and click the button in its top right corner. Click the enlarged picture to switch between its original size and fitting the window. Press `Esc` or click outside the picture to close it. An image with a link opens the link instead.
 - When the document changes, the page updates by itself about a second later. It waits while text is selected or you are writing a note.
 - Each click on the theme button switches between System, Light, and Dark. It follows the system at first.
 - In Settings you can change the text size (80 to 200%), the side margins, the highlight color for the line you jump to, and the language. The text size is applied on top of the browser's zoom.

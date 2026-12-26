@@ -44,6 +44,7 @@ html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 #mi-article :is(h4, h5, h6) { font-size: 1em; }
 #mi-article a { color: var(--accent); }
 #mi-article img, #mi-article svg { max-width: 100%; }
+#mi-article img:not(:is(a, button, summary) img) { cursor: zoom-in; }
 #mi-article hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
 #mi-article code { font: .9em/1.6 "Cascadia Code", "D2Coding", Consolas, monospace; background: var(--code); border-radius: 4px; padding: .15em .35em; }
 #mi-article pre { background: var(--code); border-radius: 8px; padding: 14px 16px; overflow-x: auto; overflow-wrap: normal; }
@@ -226,8 +227,29 @@ html[data-theme] .mi-filter button[aria-pressed="true"] { background: var(--acce
 html[data-theme] .mi-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 html[data-theme] .mi-danger { margin-left: auto; color: var(--caution); }
 
+/* 이미지와 mermaid 그림을 크게 보는 창. 뒤의 본문이 스크롤되지 않게 하되, 스크롤 막대 자리는 남겨 본문이 밀리지 않게 한다. */
+html:has(.mi-zoom[open]) { overflow: hidden; scrollbar-gutter: stable; }
+.mi-zoom {
+  position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; box-sizing: border-box; margin: 0; border: 0; padding: 48px 24px;
+  background: var(--bg); color: var(--text); outline: none; overflow: hidden; user-select: none;
+}
+.mi-zoom[open] { display: flex; }
+/* 창에 맞추되 원래 크기의 두 배까지만 키운다. 작은 이미지가 심하게 흐려지지 않게 한다. */
+.mi-picture {
+  flex: none; margin: auto; height: auto; aspect-ratio: var(--mi-w) / var(--mi-h); cursor: zoom-out;
+  width: min(var(--mi-w) * 2px, 100vw - 48px, (100vh - 96px) * var(--mi-w) / var(--mi-h));
+}
+.mi-actual { overflow: auto; }
+.mi-actual .mi-picture { width: calc(var(--mi-w) * 1px); }
+.mi-grows:not(.mi-actual) .mi-picture, .mi-actual:not(.mi-grows) .mi-picture { cursor: zoom-in; }
+html[data-theme] .mi-zoom .mi-tool { position: fixed; top: 10px; right: 24px; background: var(--panel); border-color: var(--line); }
+/* mermaid 그림 위의 크게 보기 버튼. 마우스를 올리거나 키보드로 닿았을 때만 보인다. */
+html[data-theme] .mi-zooms .mi-tool { position: absolute; pointer-events: auto; opacity: 0; background: var(--panel); border-color: var(--line); }
+html[data-theme] .mi-zooms .mi-tool:is(.mi-shown, :hover, :focus-visible) { opacity: 1; }
+@media (hover: none) { html[data-theme] .mi-zooms .mi-tool { opacity: 1; } }
+
 /* 메모 번호와 목록 */
-.mi-marks { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+.mi-marks, .mi-zooms { position: absolute; inset: 0; pointer-events: none; user-select: none; }
 html[data-theme] .mi-badge {
   position: absolute; min-width: 18px; height: 18px; padding: 0 4px; border: 0; border-radius: 9px; pointer-events: auto;
   background: var(--accent); color: var(--bg); font-size: 11px; line-height: 18px; font-weight: 700;

@@ -114,6 +114,10 @@ Click a code file in the list on the left to see it with line numbers. You can c
 | HTML, images, PDF, XML | Opened as they are in a new tab, without copy or notes |
 | Zip, Office documents, and so on | Dimmed, because Chrome can't display them |
 
+### Enlarge pictures
+
+Click an image to enlarge it without leaving the page. For a mermaid diagram, hover over it and click the button that appears. Click the enlarged picture again to see it at its original size, and press `Esc` to go back to where you were reading.
+
 ### Make it yours
 
 - **Theme**: use the button in the top left corner to follow the system, or to stay light or dark.

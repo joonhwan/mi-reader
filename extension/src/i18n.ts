@@ -21,6 +21,7 @@ const ko = {
   fileMissing: '파일을 찾을 수 없습니다. 마지막으로 읽은 내용을 보여 줍니다.',
   diagramFailed: (reason: string) => `그림을 그리지 못했습니다: ${reason}`,
   noTitle: '(제목 없음)',
+  enlarge: '그림 크게 보기', enlarged: '크게 본 그림', close: '닫기',
   // 패널
   explorer: '탐색기', outline: '목차', fileExplorer: '폴더 탐색기',
   collapse: (panel: string) => `${panel} 접기`,
@@ -58,6 +59,7 @@ const en: typeof ko = {
   fileMissing: "Can't find the file. Showing the last version read.",
   diagramFailed: reason => `Couldn't draw the diagram: ${reason}`,
   noTitle: '(Untitled)',
+  enlarge: 'Enlarge diagram', enlarged: 'Enlarged picture', close: 'Close',
   explorer: 'Explorer', outline: 'Outline', fileExplorer: 'File explorer',
   collapse: panel => `Collapse ${panel.toLowerCase()}`,
   expand: panel => `Expand ${panel.toLowerCase()}`,

@@ -13,6 +13,7 @@ import { createTheme } from './ui/theme.ts';
 import { setNotice, toast } from './ui/toast.ts';
 import { markCurrent, renderToc } from './ui/toc.ts';
 import { helpButton, settingsButton } from './ui/toolbar.ts';
+import { mountZoom } from './ui/zoom.ts';
 
 const POLL_MS = 1000;
 
@@ -132,6 +133,7 @@ async function start(): Promise<void> {
   });
 
   show(app.doc);
+  mountZoom(app, layout.main); // 메모 번호가 버튼 위에 오게 먼저 붙인다
   const finishMemos = mountAnnotations(app, layout.main, layout.memos);
   reveal();
   await drawDiagrams(app.doc, theme.current());

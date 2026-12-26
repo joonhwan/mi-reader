@@ -211,6 +211,7 @@ test('클립보드에 쓰지 못하면 목록을 지킨다', async ({ page }) =>
 test('저장소가 아니면 절대 경로를 복사한다', async ({ page, makeRepo, readClipboard }) => {
   const plain = makeRepo({ 'a.md': '가나다\n' }, { git: false });
   await page.goto(plain.url('a.md'));
+  await expect(page.locator('#mi-article')).toContainText('가나다');
   await select(page, '가나다');
   await button(page, '복사').click();
   await expect(page.getByRole('status')).toHaveText('복사했습니다');
