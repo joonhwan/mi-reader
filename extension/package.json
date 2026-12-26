@@ -1,0 +1,29 @@
+{
+  "name": "mi-reader",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "corpus": "vitest run --config vitest.corpus.config.ts"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.2",
+    "github-slugger": "^2.0.0",
+    "highlight.js": "^11.13.0",
+    "markdown-it": "^15.2.1",
+    "mermaid": "^13.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/chrome": "^0.3.10",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "mi-reader",
+  "version": "0.1.0",
+  "description": "로컬 마크다운을 읽고, 읽던 위치를 짧은 참조로 복사한다.",
+  "minimum_chrome_version": "120",
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "scripting"],
+  "host_permissions": ["file:///*"],
+  "content_scripts": [
+    {
+      "matches": [
+        "file:///*.md", "file:///*.md?*",
+        "file:///*.MD", "file:///*.MD?*",
+        "file:///*.markdown", "file:///*.markdown?*"
+      ],
+      "js": ["main.js"],
+      "css": ["style.css"],
+      "run_at": "document_start"
+    }
+  ]
+}

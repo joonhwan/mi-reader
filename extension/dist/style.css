@@ -1,0 +1,2 @@
+/* 원문이 번쩍 보이지 않게 가린다. main.ts 가 끝나면 mi-ready 가 붙는다. */
+html:not(.mi-ready) body { visibility: hidden; }
