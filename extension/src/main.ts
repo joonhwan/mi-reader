@@ -4,6 +4,7 @@ import { parseHash } from './hash.ts';
 import { canonicalUrl } from './paths.ts';
 import { loadSettings } from './settings.ts';
 import { drawDiagrams } from './ui/diagrams.ts';
+import { mountExplorer } from './ui/explorer.ts';
 import { createLayout } from './ui/layout.ts';
 import { createTheme } from './ui/theme.ts';
 import { setNotice, toast } from './ui/toast.ts';
@@ -14,6 +15,8 @@ const POLL_MS = 1000;
 /** 여러 화면 조각이 함께 쓰는 상태 */
 export type App = {
   doc: Doc;
+  /** Git 루트의 주소. 저장소가 아니면 null. 탐색기가 찾는 동안은 기다려야 한다. */
+  rootUrl: Promise<string | null>;
   /** 켠 쪽이 하나라도 있으면 다시 그리기를 미룬다. */
   holdRefresh(key: string, on: boolean): void;
   /** 문서를 그릴 때마다 부른다. 이미 그린 문서가 있으면 바로 한 번 부른다. */
@@ -31,6 +34,7 @@ async function start(): Promise<void> {
   const listeners: ((doc: Doc) => void)[] = [];
   const app: App = {
     doc: buildDoc(url, source),
+    rootUrl: mountExplorer(layout.explorer, url),
     holdRefresh: (key, on) => void (on ? holds.add(key) : holds.delete(key)),
     onShow: fn => {
       listeners.push(fn);

@@ -101,3 +101,16 @@ html[data-theme] .mi-side .mi-toggle { align-self: flex-start; }
 .mi-toast { bottom: 28px; display: flex; gap: 12px; align-items: center; }
 html[data-theme] .mi-toast button { background: none; border-color: currentColor; }
 .mi-notice { top: 14px; background: var(--caution); color: var(--bg); }
+
+/* 폴더 탐색기 */
+.mi-explorer h2 { margin: 0 8px 8px; font-size: 14px; overflow-wrap: anywhere; }
+.mi-explorer ul { list-style: none; margin: 0; padding: 0; }
+.mi-explorer ul ul { padding-left: 14px; }
+.mi-explorer p { margin: 4px 8px; color: var(--muted); }
+html[data-theme] .mi-explorer nav button {
+  display: block; width: 100%; padding: 3px 8px; border: 0; background: none; font-size: 14px; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mi-explorer nav button::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); }
+.mi-explorer nav button[aria-expanded="true"]::before { content: "▾"; }
+.mi-explorer nav li > a { padding-left: 22px; }
