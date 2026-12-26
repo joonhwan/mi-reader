@@ -17,14 +17,16 @@ export type Settings = {
 const KEY = 'ui';
 export const DEFAULTS: Settings = {
   theme: 'system', target: 'green', scale: 100, margin: 'normal',
-  explorer: true, side: true, memos: false, explorerWidth: 270, sideWidth: 270, allFiles: false,
+  explorer: true, side: true, memos: false, explorerWidth: 270, sideWidth: 270, allFiles: true,
 };
 
+/** 사용자가 바꾼 값만 저장한다. 기본값까지 저장하면 나중에 기본값을 바꿔도 따라오지 않는다. */
+const loadChanged = async () => (await chrome.storage.local.get(KEY))[KEY] as Partial<Settings> | undefined;
+
 export async function loadSettings(): Promise<Settings> {
-  const stored = await chrome.storage.local.get(KEY);
-  return { ...DEFAULTS, ...(stored[KEY] as Partial<Settings> | undefined) };
+  return { ...DEFAULTS, ...(await loadChanged()) };
 }
 
 export async function saveSettings(change: Partial<Settings>): Promise<void> {
-  await chrome.storage.local.set({ [KEY]: { ...(await loadSettings()), ...change } });
+  await chrome.storage.local.set({ [KEY]: { ...(await loadChanged()), ...change } });
 }

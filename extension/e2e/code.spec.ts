@@ -39,11 +39,9 @@ async function drag(page: Page, line: number, from: string, to: string) {
   await page.mouse.up();
 }
 
-test('모든 파일로 바꾸고 코드를 연다', async ({ page }) => {
+test('탐색기에서 코드를 열고 문서만 남긴다', async ({ page, ext }) => {
   await page.goto(repo.url('src/plan.md'));
   const names = tree(page).locator('li li > *').filter({ visible: true });
-  await expect(names).toHaveText(['page.html', 'plan.md']);
-  await button(page, '모든 파일').click();
   await expect(names).toHaveText(['app.csproj', 'data.zip', 'logo.png', 'main.ts', 'page.html', 'plan.md']);
   await expect(tree(page).getByRole('link', { name: 'data.zip' })).toHaveCount(0);
   await tree(page).getByRole('link', { name: 'main.ts' }).click();
@@ -51,15 +49,19 @@ test('모든 파일로 바꾸고 코드를 연다', async ({ page }) => {
   await expect(article(page).locator('[data-l]')).toHaveCount(300);
   await expect(article(page).locator('.hljs-keyword').first()).toHaveText('const');
   await expect(page).toHaveTitle('main.ts');
-  await expect(names).toHaveCount(6); // 고른 것을 기억한다
   await button(page, '문서만').click();
   await expect(names).toHaveText(['main.ts', 'page.html', 'plan.md']); // 지금 파일은 남는다
   await expect(tree(page).locator('[aria-current]')).toHaveText('main.ts');
+  const saved = await ext.serviceWorkers()[0]!.evaluate(() => chrome.storage.local.get('ui'));
+  expect(saved).toEqual({ ui: { allFiles: false } }); // 바꾸지 않은 값은 저장하지 않는다
+  await page.goto(repo.url('src/plan.md'));
+  await expect(names).toHaveText(['page.html', 'plan.md']); // 고른 것을 기억한다
+  await button(page, '모든 파일').click();
+  await expect(names).toHaveCount(6);
 });
 
 test('이미지와 XML 은 새 탭에서 그대로 연다', async ({ page, ext }) => {
   await page.goto(repo.url('src/plan.md'));
-  await button(page, '모든 파일').click();
   for (const [name, type] of [['logo.png', 'image/png'], ['app.csproj', 'application/xml']] as const) {
     const [opened] = await Promise.all([ext.waitForEvent('page'), tree(page).getByRole('link', { name }).click()]);
     await expect(opened).toHaveURL(repo.url(`src/${name}`));

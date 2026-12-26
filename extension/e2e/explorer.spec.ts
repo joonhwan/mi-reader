@@ -13,7 +13,7 @@ test('Git 루트부터 지금 문서까지 펼쳐 보인다', async ({ page, mak
   await page.goto(repo.url('docs/설계 문서/design.md'));
   await expect(tree(page).getByRole('heading')).toHaveText(basename(repo.dir));
   await expect(tree(page).locator('li > :is(a, button)').filter({ visible: true })).toHaveText(
-    ['docs', '설계 문서', 'design.md', 'plan.md', 'src', '100%.md', 'b#1.md', 'README.md']);
+    ['docs', '설계 문서', 'design.md', 'plan.md', 'src', '100%.md', 'b#1.md', 'README.md', 'x.png']);
   await expect(tree(page).locator('[aria-current]')).toHaveText('design.md');
   await expect(tree(page).getByRole('button', { name: 'src' })).toHaveAttribute('aria-expanded', 'false');
 });

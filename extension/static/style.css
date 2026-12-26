@@ -49,12 +49,17 @@ html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 /* 코드 파일. 긴 줄을 접지 않고 페이지를 가로로 스크롤한다. 코드 안에서 스크롤하면 막대가 파일 맨 끝에 있어 닿기 어렵다. */
 .mi-code body { width: max-content; min-width: 100%; }
 html.mi-code[data-theme] main { flex: 1 0 auto; }
-.mi-code #mi-article { max-width: none; margin: 0; padding: 16px 48px 50vh 0; }
+.mi-code #mi-article { max-width: none; margin: 0; padding: 0 48px 0 0; }
 .mi-code #mi-article pre { margin: 0; padding: 0; overflow: visible; background: none; tab-size: 4; }
-@media (max-width: 760px) { .mi-code #mi-article { padding-top: 56px; } } /* 모서리의 버튼 자리 */
+/* 줄 번호 칸은 줄마다 칠하면 줄 사이가 끊어지므로 code 전체에 세로 띠로 한 번 깐다. */
+.mi-code #mi-article pre code {
+  --gutter: 6.5ch; display: block; box-sizing: border-box; min-height: 100vh; padding: 16px 0 50vh; border-radius: 0;
+  background: linear-gradient(to right, var(--panel) calc(var(--gutter) - 1px), var(--line) 0 var(--gutter), transparent 0);
+}
+@media (max-width: 760px) { .mi-code #mi-article pre code { padding-top: 56px; } } /* 모서리의 버튼 자리 */
 /* 번호는 글자가 아니라 장식이라 선택하거나 복사할 때 섞이지 않는다. */
 .mi-code #mi-article [data-l]::before {
-  content: attr(data-l) / ""; display: inline-block; box-sizing: border-box; width: 7ch; padding-right: 2ch; text-align: right; color: var(--muted);
+  content: attr(data-l) / ""; display: inline-block; box-sizing: border-box; width: var(--gutter); margin-right: 1.5ch; padding-right: 1.2ch; text-align: right; color: var(--muted);
 }
 .mi-code .mi-panel { z-index: 10; }
 .mi-code .mi-explorer { left: 0; }
