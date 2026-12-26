@@ -38,13 +38,21 @@ New-Item -ItemType Junction -Path "$HOME\.claude\skills\mi-reader" -Target "$PWD
 
 ## 개발
 
-`extension/` 에서 실행한다. 처음 한 번은 `npm install` 과 `npx playwright install chromium --no-shell` 이 필요하다.
+[just](https://github.com/casey/just) 와 Node 가 필요하다. 처음 한 번은 `just setup` 을 돌린다.
 
 | 명령 | 하는 일 |
 |---|---|
-| `npm run build` | 타입을 검사하고 `dist/` 를 만든다. `dist/` 도 함께 커밋한다 |
-| `npm test` | 단위 시험 |
-| `npm run e2e` | `dist/` 를 올린 Chromium 으로 실제 동작을 시험한다. 먼저 빌드해야 한다 |
-| `MI_CORPUS=D:/docs npm run corpus` | 폴더 안의 한글 md 로 줄 번호가 맞는지 확인한다. `MI_PART=1/4` 로 나눠 돌릴 수 있다 |
+| `just build` | 확장을 빌드해 `extension/dist` 에 넣는다. `dist` 도 함께 커밋한다 |
+| `just test` | 전체 시험. 빌드한 뒤 단위, 실제 Chromium, 스킬 시험을 차례로 돌린다 |
+| `just test-unit`, `just test-e2e memos` | 시험 일부만 돌린다 |
+| `just corpus D:/docs` | 폴더 안의 한글 md 로 줄 번호가 맞는지 확인한다 |
+| `just version 0.2.0` | 버전을 올리고 빌드한다 |
+| `just release` | 전체 시험을 통과하면 동료에게 줄 `release/mi-reader-<버전>.zip` 을 만든다 |
+
+### 동료에게 배포하기
+
+1. `just version 0.2.0` 으로 버전을 올리고 커밋한다.
+2. `just release` 를 돌린다. 커밋하지 않은 것이 있으면 멈춘다.
+3. `release/` 의 zip 을 보낸다. 확장, 스킬, 설치 안내(`INSTALL.txt`)가 들어 있어 받는 사람은 Git 이나 Node 가 없어도 된다.
 
 설계는 [docs/superpowers/specs/2026-12-26-mi-reader-design.md](docs/superpowers/specs/2026-12-26-mi-reader-design.md) 에 있다.
