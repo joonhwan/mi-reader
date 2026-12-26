@@ -111,17 +111,48 @@ test('테마는 시스템을 따르고, 고르면 그대로 남는다', async ({
   await expect.poll(fill).not.toBe(lightFill);
 
   const button = page.getByRole('button', { name: '테마' });
-  await expect(button).toHaveText('테마: 시스템');
+  await expect(button).toHaveAccessibleName('테마: 시스템');
   await button.click();
-  await expect(button).toHaveText('테마: 밝게');
+  await expect(button).toHaveAccessibleName('테마: 밝게');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await button.click();
-  await expect(button).toHaveText('테마: 어둡게');
+  await expect(button).toHaveAccessibleName('테마: 어둡게');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.reload();
-  await expect(button).toHaveText('테마: 어둡게');
+  await expect(button).toHaveAccessibleName('테마: 어둡게');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await button.click();
-  await expect(button).toHaveText('테마: 시스템');
+  await expect(button).toHaveAccessibleName('테마: 시스템');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('강조색을 고르면 바로 바뀌고 그대로 남는다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '# 가\n\n나\n' });
+  await page.goto(repo.url('a.md'));
+  const target = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--target'));
+  const dialog = page.getByRole('dialog', { name: '설정' });
+  await expect(dialog).toBeHidden();
+  const before = await target();
+  await page.getByRole('button', { name: '설정' }).click();
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  const [opened, button] = await Promise.all([dialog.boundingBox(), page.getByRole('button', { name: '설정' }).boundingBox()]);
+  expect(opened!.y).toBeGreaterThan(button!.y + button!.height);
+  await expect(dialog.getByRole('radio', { name: '초록' })).toBeChecked();
+  await dialog.getByText('분홍').click();
+  const pink = await target();
+  expect(pink).not.toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#mi-article h1')).toBeVisible();
+  expect(await target()).toBe(pink);
+});
+
+test('탐색기를 접어도 로고와 버튼은 남는다', async ({ page, makeRepo }) => {
+  const repo = makeRepo({ 'a.md': '# 가\n' });
+  await page.goto(repo.url('a.md'));
+  await expect(page.locator('.mi-brand')).toContainText('mi-reader');
+  await page.getByRole('button', { name: '탐색기 접기' }).click();
+  await expect(page.locator('.mi-brand svg')).toBeInViewport({ ratio: 1 });
+  for (const name of ['테마', '설정', '도움말']) await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
 });

@@ -1,16 +1,16 @@
 import { mountAnnotations } from './annotate.ts';
 import { type Doc, buildDoc, freshDoc } from './doc.ts';
-import { FileReadError, openHelp, readText } from './files.ts';
+import { FileReadError, readText } from './files.ts';
 import { parseHash } from './hash.ts';
 import { canonicalUrl } from './paths.ts';
 import { loadSettings } from './settings.ts';
 import { drawDiagrams } from './ui/diagrams.ts';
-import { el } from './ui/dom.ts';
 import { mountExplorer } from './ui/explorer.ts';
 import { createLayout } from './ui/layout.ts';
 import { createTheme } from './ui/theme.ts';
 import { setNotice, toast } from './ui/toast.ts';
 import { markCurrent, renderToc } from './ui/toc.ts';
+import { helpButton, settingsButton } from './ui/toolbar.ts';
 
 const POLL_MS = 1000;
 
@@ -30,7 +30,7 @@ async function start(): Promise<void> {
   const [source, settings] = await Promise.all([readText(url), loadSettings()]);
   const layout = createLayout(settings);
   const theme = createTheme(settings.theme, next => void drawDiagrams(app.doc, next));
-  layout.tools.append(theme.button, el('button', { type: 'button', onclick: () => void openHelp() }, '도움말'));
+  layout.tools.append(theme.button, settingsButton(settings), helpButton());
 
   const holds = new Set<string>();
   const listeners: ((doc: Doc) => void)[] = [];

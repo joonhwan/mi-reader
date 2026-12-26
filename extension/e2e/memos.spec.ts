@@ -41,6 +41,7 @@ let repo: Repo;
 test.beforeEach(async ({ page, makeRepo }) => {
   repo = makeRepo({ 'docs/design.md': SRC });
   await open(page, repo);
+  await button(page, '메모 0개').click(); // 목록은 처음에 접혀 있다
 });
 
 test('한 곳만 바로 복사한다', async ({ page, readClipboard }) => {
@@ -82,6 +83,25 @@ test('새로 고쳐도 남고, 다른 탭에도 나타난다', async ({ page, ex
   await addMemo(other, '로컬 파일', '다른 탭');
   await expect(items(page)).toHaveCount(2);
   await other.close();
+});
+
+test('목차가 길어도 메모 개수가 보이고, 누르면 목록을 펼친다', async ({ page, makeRepo }) => {
+  await button(page, '메모 0개').click();
+  const long = makeRepo({ 'a.md': Array.from({ length: 80 }, (_, i) => `## 제목 ${i}\n\n문단 ${i}번\n`).join('\n') });
+  await page.goto(long.url('a.md'));
+  await addMemo(page, '문단 0번', '첫 메모');
+  await expect(button(page, '메모 1개')).toBeInViewport();
+  await expect(button(page, '모두 복사')).toBeInViewport();
+  await expect(panel(page).getByText('첫 메모')).toBeHidden();
+  await button(page, '메모 1개').click();
+  await expect(panel(page).getByText('첫 메모')).toBeInViewport();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); // 목차가 따라 내려가도 메모는 그대로다
+  const current = page.getByRole('navigation', { name: '목차' }).locator('[aria-current]');
+  await expect(current).toHaveText(/제목 7\d/);
+  await expect(current).toBeInViewport({ ratio: 1 });
+  await expect(panel(page).getByText('첫 메모')).toBeInViewport();
+  await page.reload();
+  await expect(panel(page).getByText('첫 메모')).toBeVisible(); // 펼친 상태를 기억한다
 });
 
 test('표시한 글자나 번호를 눌러 고치고 지운다', async ({ page }) => {

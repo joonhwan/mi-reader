@@ -7,6 +7,7 @@
     "build": "tsc --noEmit && node build.mjs",
     "test": "vitest run",
     "e2e": "playwright test",
+    "icons": "node scripts/icons.mjs",
     "corpus": "vitest run --config vitest.corpus.config.ts"
   },
   "dependencies": {

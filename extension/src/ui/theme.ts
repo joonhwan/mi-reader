@@ -1,5 +1,6 @@
 import { type ThemeSetting, saveSettings } from '../settings.ts';
 import { el } from './dom.ts';
+import { icon } from './icons.ts';
 
 export type Theme = 'light' | 'dark';
 const NEXT: Record<ThemeSetting, ThemeSetting> = { system: 'light', light: 'dark', dark: 'system' };
@@ -11,7 +12,7 @@ export function createTheme(setting: ThemeSetting, onChange: (theme: Theme) => v
   const current = (): Theme => (setting === 'system' ? (system.matches ? 'dark' : 'light') : setting);
   const button = el('button', {
     type: 'button',
-    title: '테마 바꾸기',
+    class: 'mi-tool',
     onclick: () => {
       setting = NEXT[setting];
       void saveSettings({ theme: setting });
@@ -19,7 +20,9 @@ export function createTheme(setting: ThemeSetting, onChange: (theme: Theme) => v
     },
   });
   function apply(): void {
-    button.textContent = `테마: ${LABEL[setting]}`;
+    button.title = `테마: ${LABEL[setting]}`;
+    button.setAttribute('aria-label', button.title);
+    button.replaceChildren(icon(setting));
     const { dataset } = document.documentElement;
     const before = dataset.theme;
     dataset.theme = current();

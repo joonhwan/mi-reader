@@ -3,6 +3,7 @@
   "name": "mi-reader",
   "version": "0.1.0",
   "description": "로컬 마크다운을 읽고, 읽던 위치를 짧은 참조로 복사한다.",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "minimum_chrome_version": "120",
   "background": { "service_worker": "background.js" },
   "permissions": ["storage", "scripting"],

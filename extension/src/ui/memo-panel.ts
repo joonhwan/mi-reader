@@ -1,10 +1,11 @@
 import type { Doc } from '../doc.ts';
+import { saveSettings } from '../settings.ts';
 import type { Memo } from '../types.ts';
 import { el } from './dom.ts';
 
 export type PanelActions = { open(memo: Memo, from: HTMLElement): void; copyAll(): void; undo: (() => void) | null };
 
-/** 오른쪽 아래의 메모 목록. memos 는 정렬돼 있어야 한다. */
+/** 목차 위의 메모 줄. 개수를 누르면 목록을 펼친다. 펼친 상태는 section 의 mi-open 이다. memos 는 정렬돼 있어야 한다. */
 export function renderPanel(section: HTMLElement, memos: Memo[], { open, copyAll, undo }: PanelActions): void {
   const items = memos.map((memo, i) => {
     const lost = memo.span ? [] : [el('strong', { class: 'mi-lost' }, '위치를 잃음')];
@@ -12,10 +13,17 @@ export function renderPanel(section: HTMLElement, memos: Memo[], { open, copyAll
       el('span', { class: 'mi-number' }, String(i + 1)), ...lost, el('q', {}, memo.anchor.quote), el('span', { class: 'mi-note' }, memo.note));
     return el('li', {}, button);
   });
+  const count = el('button', { type: 'button', class: 'mi-count', onclick: () => {
+    const open = section.classList.toggle('mi-open');
+    count.setAttribute('aria-expanded', String(open));
+    void saveSettings({ memos: open });
+  } }, `메모 ${memos.length}개`);
+  count.setAttribute('aria-expanded', String(section.classList.contains('mi-open')));
   section.replaceChildren(
-    ...(memos.length ? [el('h2', {}, `메모 ${memos.length}개`), el('ol', {}, ...items)] : []),
-    ...(memos.length ? [el('button', { type: 'button', class: 'mi-primary', onclick: copyAll }, '모두 복사')] : []),
-    ...(undo ? [el('button', { type: 'button', onclick: undo }, '되돌리기')] : []),
+    el('div', { class: 'mi-memo-head' }, count,
+      ...(undo ? [el('button', { type: 'button', onclick: undo }, '되돌리기')] : []),
+      ...(memos.length ? [el('button', { type: 'button', class: 'mi-primary', onclick: copyAll }, '모두 복사')] : [])),
+    memos.length ? el('ol', {}, ...items) : el('p', {}, '본문을 선택하고 메모를 누르면 여기에 모입니다.'),
   );
 }
 
