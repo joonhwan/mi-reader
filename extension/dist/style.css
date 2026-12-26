@@ -5,6 +5,7 @@ html[data-theme] {
   --bg: #ffffff; --panel: #f6f7f9; --text: #1f2430; --muted: #667085; --line: #dfe3e8;
   --accent: #1d5fd1; --accent-soft: #e4edfc; --code: #f3f5f7; --memo: #ffe9a8; --pending: #cfe3ff;
   --target-green: #bdeec8; --target-orange: #ffcba3; --target-pink: #ffcfe0; --target-purple: #e0d0ff; --target: var(--target-green);
+  --measure-wide: 42em; --measure-normal: 53.75em; --measure-narrow: 66em; --measure-min: none; --measure: var(--measure-normal);
   --note: #1d5fd1; --tip: #17803d; --important: #7a3fd0; --warning: #9a6700; --caution: #c62828;
   --hl-comment: #6a737d; --hl-keyword: #b3246b; --hl-string: #0b6e4f; --hl-number: #9a5b00; --hl-title: #5b3cc4; --hl-type: #1d5fd1;
   color-scheme: light;
@@ -26,8 +27,8 @@ html[data-theme] body {
 html[data-theme] main { flex: 1; min-width: 0; position: relative; }
 
 /* 본문 */
-/* 설정에서 고른 크기. 너비도 em 이라 한 줄에 들어가는 글자 수는 그대로다. */
-#mi-article { font-size: calc(16px * var(--mi-scale, 1)); max-width: 53.75em; margin: 0 auto; padding: 40px 48px 50vh; overflow-wrap: anywhere; word-break: keep-all; }
+/* 설정에서 고른 크기와 여백. 너비도 em 이라 한 줄에 들어가는 글자 수는 그대로다. */
+#mi-article { font-size: calc(16px * var(--mi-scale, 1)); max-width: var(--measure); margin: 0 auto; padding: 40px 48px 50vh; overflow-wrap: anywhere; word-break: keep-all; }
 #mi-article > :first-child { margin-top: 0; }
 #mi-article :is(h1, h2, h3, h4, h5, h6) { line-height: 1.35; margin: 1.8em 0 .6em; scroll-margin-top: 24px; }
 #mi-article h1 { font-size: 1.9em; }
@@ -126,16 +127,16 @@ html[data-theme] .mi-tool:hover { border-color: transparent; background: var(--a
 #mi-settings fieldset { margin: 0; padding: 0; border: 0; }
 #mi-settings legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
 #mi-settings strong { font-size: 14px; font-weight: 600; }
-.mi-scale { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.mi-field + .mi-field { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .mi-scale > div { display: flex; justify-content: space-between; }
 .mi-scale input { width: 100%; margin: 8px 0 0; accent-color: var(--accent); }
 #mi-settings .mi-scale p { margin-top: 4px; }
 #mi-settings p { margin: 10px 0 0; color: var(--muted); }
-.mi-colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.mi-colors input { position: absolute; opacity: 0; }
-.mi-colors span { display: block; padding: 4px 0; border-radius: 6px; background: var(--target); text-align: center; cursor: pointer; }
-.mi-colors input:checked + span { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
-.mi-colors input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 1px; }
+.mi-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mi-choices input { position: absolute; opacity: 0; }
+.mi-choices span { display: block; padding: 4px 0; border-radius: 6px; background: var(--swatch, var(--bg)); text-align: center; cursor: pointer; }
+.mi-choices input:checked + span { outline: 2px solid var(--accent); outline-offset: 1px; font-weight: 700; }
+.mi-choices input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 1px; }
 
 .mi-panel nav a {
   display: block; padding: 3px 8px; border-radius: 5px; color: var(--muted); text-decoration: none;

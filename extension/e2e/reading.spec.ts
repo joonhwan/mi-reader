@@ -239,3 +239,31 @@ test('잘린 글자에 마우스를 올리면 전체를 띄운다', async ({ pag
     await expect(link).not.toHaveAttribute('title');
   }
 });
+
+test('본문 좌우 여백을 고르면 읽던 자리를 지키고, 그대로 남는다', async ({ page, makeRepo }) => {
+  const words = '줄이 바뀌도록 길게 쓴 글입니다. '.repeat(12);
+  const repo = makeRepo({ 'a.md': Array.from({ length: 100 }, (_, i) => `문단 ${i + 1}번 ${words}\n`).join('\n') });
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto(repo.url('a.md'));
+  const article = page.locator('#mi-article');
+  await expect(article).toContainText('문단 100번');
+  const width = async (selector: string) => (await page.locator(selector).boundingBox())!.width;
+  expect(await width('#mi-article')).toBe(956); // 글 860px 과 안쪽 여백 48px 둘
+  const paragraph = page.getByText(/^문단 60번/);
+  await paragraph.evaluate(e => scrollTo(0, window.scrollY + e.getBoundingClientRect().top - 5));
+  await page.getByRole('button', { name: '설정' }).click();
+  const dialog = page.getByRole('dialog', { name: '설정' });
+  await expect(dialog.getByRole('radio', { name: '보통' })).toBeChecked();
+  for (const [name, expected] of [['넓게', 768], ['좁게', 1152], ['최소', await width('main')]] as const) {
+    await dialog.getByText(name, { exact: true }).click();
+    expect(await width('#mi-article')).toBe(expected);
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect(Math.abs((await paragraph.boundingBox())!.y - 5)).toBeLessThan(15);
+  }
+  await page.reload();
+  await expect(article).toContainText('문단 100번');
+  expect(await width('#mi-article')).toBe(await width('main'));
+  await page.setViewportSize(size); // 창이 좁아져도 본문이 넘치지 않는다
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
