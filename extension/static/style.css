@@ -3,7 +3,7 @@ html:not(.mi-ready) body { visibility: hidden; }
 
 html[data-theme] {
   --bg: #ffffff; --panel: #f6f7f9; --text: #1f2430; --muted: #667085; --line: #dfe3e8;
-  --accent: #1d5fd1; --accent-soft: #e4edfc; --code: #f3f5f7; --memo: #ffe9a8; --mark: #f0ae00; --pending: #cfe3ff;
+  --accent: #1d5fd1; --accent-soft: #e4edfc; --code: #f3f5f7; --memo: #ffe9a8; --pending: #cfe3ff;
   --target-green: #bdeec8; --target-orange: #ffcba3; --target-pink: #ffcfe0; --target-purple: #e0d0ff; --target: var(--target-green);
   --note: #1d5fd1; --tip: #17803d; --important: #7a3fd0; --warning: #9a6700; --caution: #c62828;
   --hl-comment: #6a737d; --hl-keyword: #b3246b; --hl-string: #0b6e4f; --hl-number: #9a5b00; --hl-title: #5b3cc4; --hl-type: #1d5fd1;
@@ -11,7 +11,7 @@ html[data-theme] {
 }
 html[data-theme="dark"] {
   --bg: #16181d; --panel: #1c1f26; --text: #dde1e8; --muted: #949cab; --line: #30353f;
-  --accent: #7eb0ff; --accent-soft: #24344f; --code: #20242c; --memo: #6b5717; --mark: #ffd84d; --pending: #2b4a78;
+  --accent: #7eb0ff; --accent-soft: #24344f; --code: #20242c; --memo: #6b5717; --pending: #2b4a78;
   --target-green: #1f6b3f; --target-orange: #8a4216; --target-pink: #8a2f57; --target-purple: #5a3d9a;
   --note: #7eb0ff; --tip: #63c987; --important: #b794f6; --warning: #e0b040; --caution: #ff8a80;
   --hl-comment: #8b93a1; --hl-keyword: #ff8fc0; --hl-string: #7fd6ab; --hl-number: #f0b56a; --hl-title: #c4adff; --hl-type: #7eb0ff;
@@ -100,7 +100,8 @@ html[data-theme] .mi-tool:hover { border-color: transparent; background: var(--a
 .mi-head { display: flex; align-items: center; gap: 2px; padding: 10px 7px 10px 14px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
 .mi-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; }
 .mi-brand .mi-icon { width: 24px; height: 24px; }
-.mi-wordmark svg { display: block; height: 20px; }
+.mi-wordmark { font: 17px/24px "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
+.mi-wordmark b { margin-right: .16em; font-weight: 900; }
 .mi-tools { display: flex; gap: 2px; }
 .mi-closed .mi-head { flex-direction: column; gap: 8px; padding: 10px 0; border: 0; }
 .mi-closed .mi-head .mi-toggle { order: -1; }

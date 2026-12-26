@@ -1,6 +1,5 @@
 import logoSvg from '../../static/logo.svg';
 import { el } from './dom.ts';
-import wordmarkSvg from './wordmark.svg';
 
 const line = (body: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -23,12 +22,9 @@ export function icon(name: IconName): HTMLElement {
   return span;
 }
 
-/** 직접 그린 mi-reader 글자. 하이픈이 로고의 표시한 줄과 이어진다. */
-export function wordmark(): HTMLElement {
-  const span = el('span', { class: 'mi-wordmark', role: 'img', 'aria-label': 'mi-reader' });
-  span.innerHTML = wordmarkSvg;
-  return span;
-}
+/** 로고 옆의 이름. 하이픈 대신 굵기로 나누므로 읽어 줄 이름은 따로 붙인다. */
+export const wordmark = () =>
+  el('span', { class: 'mi-wordmark', role: 'img', 'aria-label': 'mi-reader' }, el('b', {}, 'mi'), 'reader');
 
 /** 탭에도 로고를 띄운다. 로컬 파일에는 아이콘이 없다. */
 export function setTabIcon(): void {
