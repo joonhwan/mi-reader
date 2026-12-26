@@ -306,3 +306,16 @@ test('큰 문서에서 선택해도 화면이 멈추지 않는다', async ({ pag
   });
   expect(blocked).toBeLessThan(150);
 });
+
+test('목록에서 잘린 인용문에 마우스를 올리면 전체를 띄운다', async ({ page }) => {
+  const long = `길게 ${'인용할 글 '.repeat(20)}끝`;
+  repo.write('docs/design.md', `${SRC}\n${long}\n`);
+  await expect(page.locator('#mi-article')).toContainText(long, { timeout: 3000 });
+  await addMemo(page, long, '긴 것');
+  await addMemo(page, '로컬 파일', '짧은 것');
+  const quotes = items(page).locator('q');
+  await quotes.filter({ hasText: '길게' }).hover();
+  await expect(quotes.filter({ hasText: '길게' })).toHaveAttribute('title', long);
+  await quotes.filter({ hasText: '로컬 파일' }).hover();
+  await expect(quotes.filter({ hasText: '로컬 파일' })).not.toHaveAttribute('title');
+});

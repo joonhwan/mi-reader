@@ -179,3 +179,63 @@ test('본문 글자 크기를 바꾸면 읽던 자리를 지키고, 그대로 �
   await expect(article).toContainText('문단 200번');
   expect(await size()).toBe('24px');
 });
+
+test('경계를 끌어 패널 너비를 바꾸면 읽던 자리를 지키고, 그대로 남는다', async ({ page, makeRepo }) => {
+  const words = '줄이 바뀌도록 길게 쓴 글입니다. '.repeat(12);
+  const repo = makeRepo({ 'a.md': Array.from({ length: 100 }, (_, i) => `문단 ${i + 1}번 ${words}\n`).join('\n') });
+  await page.goto(repo.url('a.md'));
+  await expect(page.locator('#mi-article')).toContainText('문단 100번');
+  const width = async (panel: string) => Math.round((await page.locator(panel).boundingBox())!.width);
+  const left = page.getByRole('separator', { name: '탐색기 너비' });
+  const right = page.getByRole('separator', { name: '목차 너비' });
+  const drag = async (grip: typeof left, dx: number) => {
+    const box = (await grip.boundingBox())!;
+    await page.mouse.move(box.x + 4, 300);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 4 + dx, 300, { steps: 10 });
+    await page.mouse.up();
+  };
+  const paragraph = page.getByText(/^문단 60번/);
+  await paragraph.evaluate(e => scrollTo(0, window.scrollY + e.getBoundingClientRect().top - 5));
+  await drag(left, 130);
+  await drag(right, -80);
+  expect([await width('.mi-explorer'), await width('.mi-side')]).toEqual([400, 350]);
+  expect(Math.abs((await paragraph.boundingBox())!.y - 5)).toBeLessThan(15);
+  await expect(left).toHaveAttribute('aria-valuenow', '400');
+
+  await page.reload();
+  await expect(page.locator('#mi-article')).toContainText('문단 100번');
+  expect([await width('.mi-explorer'), await width('.mi-side')]).toEqual([400, 350]);
+  await drag(left, 900); // 본문이 사라질 만큼 넓어지지 않는다
+  expect(await width('.mi-explorer')).toBe(await page.evaluate(() => Math.round(innerWidth * 0.4)));
+  await drag(left, -900);
+  expect(await width('.mi-explorer')).toBe(180);
+  for (const name of ['테마', '설정', '도움말', '탐색기 접기']) {
+    const button = (await page.getByRole('button', { name }).boundingBox())!;
+    expect(button.x + button.width).toBeLessThanOrEqual(180);
+  }
+  await left.press('ArrowRight');
+  expect(await width('.mi-explorer')).toBe(200);
+  await right.dblclick();
+  expect(await width('.mi-side')).toBe(270);
+  await page.getByRole('button', { name: '목차 접기' }).click();
+  expect(await width('.mi-side')).toBe(42);
+  await expect(right).toBeHidden();
+});
+
+test('잘린 글자에 마우스를 올리면 전체를 띄운다', async ({ page, makeRepo }) => {
+  const title = '아주 길어서 목차의 너비 안에 다 들어가지 못하는 제목입니다 정말로 깁니다';
+  const name = '아주-길어서-탐색기의-너비-안에-다-들어가지-못하는-파일.md';
+  const repo = makeRepo({ 'a.md': `# 가\n\n## ${title}\n`, [name]: '# 나\n' });
+  await page.goto(repo.url('a.md'));
+  const toc = page.getByRole('navigation', { name: '목차' });
+  const tree = page.getByRole('navigation', { name: '폴더 탐색기' });
+  for (const [link, full] of [[toc.getByRole('link', { name: title }), title], [tree.getByRole('link', { name }), name]] as const) {
+    await link.hover();
+    await expect(link).toHaveAttribute('title', full);
+  }
+  for (const link of [toc.getByRole('link', { name: '가', exact: true }), tree.getByRole('link', { name: 'a.md' })]) {
+    await link.hover();
+    await expect(link).not.toHaveAttribute('title');
+  }
+});

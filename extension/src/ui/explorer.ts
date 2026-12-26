@@ -15,14 +15,14 @@ async function renderFolder(dirUrl: string, fileUrl: string): Promise<HTMLElemen
 }
 
 function file(entry: Entry, fileUrl: string): HTMLElement {
-  const link = el('a', { href: entry.url, title: entry.name }, entry.name);
+  const link = el('a', { href: entry.url }, entry.name);
   if (isHtml(entry.name)) link.target = '_blank';
   if (canonicalUrl(entry.url) === fileUrl) link.setAttribute('aria-current', 'page');
   return el('li', {}, link);
 }
 
 async function folder(entry: Entry, fileUrl: string): Promise<HTMLElement> {
-  const button = el('button', { type: 'button', title: entry.name, onclick: () => void toggle() }, entry.name);
+  const button = el('button', { type: 'button', onclick: () => void toggle() }, entry.name);
   const item = el('li', {}, button);
   const setOpen = (open: boolean) => button.setAttribute('aria-expanded', String(open));
   async function toggle(): Promise<void> {

@@ -11,7 +11,7 @@ import { settingsButton } from './ui/toolbar.ts';
 async function start(): Promise<void> {
   const [source, settings] = await Promise.all([fetch('help.md').then(response => response.text()), loadSettings()]);
   const { html, headings } = renderMarkdown(source);
-  const { main, toc, tools } = createHelpLayout();
+  const { main, toc, tools } = createHelpLayout(settings);
   tools.append(createTheme(settings.theme, () => {}).button, settingsButton(settings));
   const article = el('article', { id: 'mi-article' });
   article.innerHTML = html;
