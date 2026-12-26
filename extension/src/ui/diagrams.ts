@@ -1,6 +1,7 @@
 import type { Mermaid } from 'mermaid';
 import type { Doc } from '../doc.ts';
 import { loadMermaid } from '../files.ts';
+import { t } from '../i18n.ts';
 import type { Theme } from './theme.ts';
 
 const global = globalThis as { mermaid?: Mermaid };
@@ -35,7 +36,7 @@ export async function drawDiagrams(doc: Doc, theme: Theme): Promise<void> {
       if (element.dataset.source || element.nextElementSibling?.classList.contains('mi-diagram-error')) continue;
       const reason = element.ownerDocument.createElement('p');
       reason.className = 'mi-diagram-error';
-      reason.textContent = `그림을 그리지 못했습니다: ${error instanceof Error ? error.message : error}`;
+      reason.textContent = t.diagramFailed(error instanceof Error ? error.message : String(error));
       element.after(reason);
     }
   }

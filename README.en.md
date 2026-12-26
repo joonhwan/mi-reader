@@ -39,9 +39,6 @@ That says exactly which passage you mean, without pasting the whole paragraph. P
 > [!NOTE]
 > Your documents and notes never leave your computer. The one exception is images: if a document links to an `https://` image, Chrome loads it from the internet.
 
-> [!NOTE]
-> The buttons, settings, and built-in help are in Korean for now. This page gives the Korean label next to each one you need.
-
 ## Installation
 
 mi-reader is built and tested with Chrome on Windows. The built extension is included in the repository, so you don't need Node.
@@ -97,9 +94,9 @@ Run `git pull`, then click the reload button for mi-reader on `chrome://extensio
 
 1. Select some text with the mouse.
 2. Click one of the buttons that appear just below it.
-   - **복사 (Copy)** copies that one location right away.
-   - **메모 (Note)** lets you write a comment. You can add as many as you like.
-3. When you've finished reading, click **모두 복사 (Copy all)** in the top right corner. All your notes are copied in document order, and the list is cleared.
+   - **Copy** copies that one location right away.
+   - **Note** lets you write a comment. You can add as many as you like.
+3. When you've finished reading, click **Copy all** in the top right corner. All your notes are copied in document order, and the list is cleared.
 4. Paste them to an agent or a teammate.
 
 Notes stay until you copy them, even if you close the tab, so take your time. Paths are relative to the Git repository, so they still work for a teammate who cloned it somewhere else.
@@ -108,7 +105,7 @@ Notes stay until you copy them, even if you close the tab, so take your time. Pa
 
 ![A code file with line numbers. Line 13, the target of the link, is highlighted in green](docs/images/en-code.png)
 
-Click a code file in the list on the left to see it with line numbers. You can copy locations and add notes just as you do in documents. If the list gets too long, click **문서만 (Docs only)** to keep just the Markdown and HTML files.
+Click a code file in the list on the left to see it with line numbers. You can copy locations and add notes just as you do in documents. If the list gets too long, click **Docs only** to keep just the Markdown and HTML files.
 
 | File | What happens when you click it |
 |---|---|
@@ -119,13 +116,14 @@ Click a code file in the list on the left to see it with line numbers. You can c
 
 ### Make it yours
 
-- **Theme (테마)**: use the button in the top left corner to follow the system, or to stay light or dark.
-- **Settings (설정)**: change the text size, the side margins, and the highlight color for the line you jump to.
+- **Theme**: use the button in the top left corner to follow the system, or to stay light or dark.
+- **Settings**: change the text size, the side margins, and the highlight color for the line you jump to.
+- **Language**: choose Korean or English in Settings. At first mi-reader follows Chrome: Korean if Chrome is in Korean, English otherwise.
 - **Panels**: drag the border to resize a panel, or click its button to fold it. Panels fold by themselves in a narrow window.
 
 When a document changes, the page updates by itself about a second later. That makes it handy to keep open while an agent edits the file.
 
-For more detail, click the **Help (도움말)** button in the top left corner or read the [help document](extension/static/help.md) (in Korean). It also covers opening files with Ctrl+click in the terminal, and what to check when something goes wrong.
+For more detail, click the **Help** button in the top left corner or read the [help document](extension/static/help.en.md). It also covers opening files with Ctrl+click in the terminal, and what to check when something goes wrong.
 
 ## Development
 
@@ -158,4 +156,4 @@ After changing the code, run `just build` and click reload on `chrome://extensio
 ### Further reading
 
 - [Design document](docs/superpowers/specs/2026-12-26-mi-reader-design.md) (in Korean): what mi-reader does and why. Please update it when you change how something works.
-- [Help](extension/static/help.md) (in Korean): the source of the built-in help.
+- Source of the built-in help: [English](extension/static/help.en.md), [Korean](extension/static/help.md). When you edit one, please update the other.

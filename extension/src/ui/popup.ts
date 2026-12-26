@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import { el } from './dom.ts';
 
 let popup: HTMLElement | undefined;
@@ -42,7 +43,7 @@ export function openEditor(at: DOMRect, note: string | null, done: (result: Edit
     closePopup();
     done(result);
   };
-  const input = el('textarea', { 'aria-label': '메모', rows: '3', placeholder: '메모 (비워 두면 위치만 남깁니다)' });
+  const input = el('textarea', { 'aria-label': t.note, rows: '3', placeholder: t.notePlaceholder });
   input.value = note ?? '';
   const save = () => finish({ type: 'save', note: input.value.trim() });
   const began = input.value;
@@ -55,9 +56,9 @@ export function openEditor(at: DOMRect, note: string | null, done: (result: Edit
     }
   });
   openPopup(at, input, el('div', { class: 'mi-actions' },
-    el('button', { type: 'button', class: 'mi-primary', onclick: save }, '저장'),
-    el('button', { type: 'button', onclick: () => finish({ type: 'cancel' }) }, '취소'),
-    ...(note === null ? [] : [el('button', { type: 'button', class: 'mi-danger', onclick: () => finish({ type: 'delete' }) }, '삭제')]),
+    el('button', { type: 'button', class: 'mi-primary', onclick: save }, t.save),
+    el('button', { type: 'button', onclick: () => finish({ type: 'cancel' }) }, t.cancel),
+    ...(note === null ? [] : [el('button', { type: 'button', class: 'mi-danger', onclick: () => finish({ type: 'delete' }) }, t.remove)]),
   ));
   commit = () => (input.value.trim() === began.trim() ? finish({ type: 'cancel' }) : save());
   input.focus({ preventScroll: true });

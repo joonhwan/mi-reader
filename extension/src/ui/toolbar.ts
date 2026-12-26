@@ -1,5 +1,6 @@
 import { openHelp } from '../files.ts';
-import { MARGINS, type Margin, type Settings, TARGETS, type TargetColor, saveSettings } from '../settings.ts';
+import { LANGUAGES, t } from '../i18n.ts';
+import { type Margin, type Settings, type TargetColor, saveSettings } from '../settings.ts';
 import { el } from './dom.ts';
 import { icon } from './icons.ts';
 
@@ -22,15 +23,15 @@ function keepReading(change: () => void): void {
 /** 본문 글자 크기를 고르는 막대. 끄는 동안 바로 보여 주고, 놓으면 저장한다. */
 function scaleField(scale: number): HTMLElement {
   const shown = el('output', {}, `${scale}%`);
-  const input = el('input', { type: 'range', min: '80', max: '200', step: '10', value: String(scale), 'aria-label': '본문 글자 크기' });
+  const input = el('input', { type: 'range', min: '80', max: '200', step: '10', value: String(scale), 'aria-label': t.scale });
   input.addEventListener('input', () => {
     shown.textContent = `${input.value}%`;
     input.setAttribute('aria-valuetext', shown.textContent);
     keepReading(() => applyScale(input.valueAsNumber));
   });
   input.addEventListener('change', () => void saveSettings({ scale: input.valueAsNumber }));
-  return el('div', { class: 'mi-field mi-scale' }, el('div', {}, el('strong', {}, '본문 글자 크기'), shown), input,
-    el('p', {}, '브라우저의 확대/축소에 곱해집니다.'));
+  return el('div', { class: 'mi-field mi-scale' }, el('div', {}, el('strong', {}, t.scale), shown), input,
+    el('p', {}, t.scaleHint));
 }
 
 /** 여러 개 중에서 하나를 고르는 칸 */
@@ -44,22 +45,29 @@ function choiceField<K extends string>(legend: string, hint: string, names: Reco
   return el('div', { class: 'mi-field' }, el('fieldset', {}, el('legend', {}, legend), el('div', { class: 'mi-choices' }, ...labels)), el('p', {}, hint));
 }
 
-/** 설정 버튼. 누르면 바로 아래에 설정 창이 뜬다. 바깥을 누르거나 Esc 를 누르면 Chrome 이 닫는다. */
-export function settingsButton(settings: Settings): HTMLElement {
+/**
+ * 설정 버튼. 누르면 바로 아래에 설정 창이 뜬다. 바깥을 누르거나 Esc 를 누르면 Chrome 이 닫는다.
+ * 언어를 바꾸면 페이지를 새로 고친다. 그 전에 끝내야 할 일은 beforeReload 로 받는다.
+ */
+export function settingsButton(settings: Settings, beforeReload = async () => {}): HTMLElement {
   applyTarget(settings.target);
   applyScale(settings.scale);
   applyMargin(settings.margin);
-  const dialog = el('div', { id: 'mi-settings', popover: 'auto', role: 'dialog', 'aria-label': '설정' },
+  const dialog = el('div', { id: 'mi-settings', popover: 'auto', role: 'dialog', 'aria-label': t.settings },
     scaleField(settings.scale),
-    choiceField('본문 좌우 여백', '창이 좁으면 여백부터 줄어듭니다.', MARGINS, settings.margin, margin => {
+    choiceField(t.margin, t.marginHint, t.margins, settings.margin, margin => {
       keepReading(() => applyMargin(margin));
       void saveSettings({ margin });
     }),
-    choiceField('찾아간 줄의 강조색', '#L42 처럼 줄 번호가 붙은 주소를 열 때 잠깐 칠하는 색입니다.', TARGETS, settings.target, target => {
+    choiceField(t.target, t.targetHint, t.targets, settings.target, target => {
       applyTarget(target);
       void saveSettings({ target });
-    }, target => `var(--target-${target})`));
-  const button = el('button', { type: 'button', class: 'mi-tool', title: '설정', 'aria-label': '설정', popovertarget: 'mi-settings' }, icon('settings'));
+    }, target => `var(--target-${target})`),
+    // 읽지 못하는 언어로 바뀌어도 되돌릴 수 있게 이름을 두 언어로 적는다.
+    choiceField('언어 / Language', t.languageHint, LANGUAGES, settings.language, language => {
+      void Promise.all([saveSettings({ language }), beforeReload()]).finally(() => location.reload());
+    }));
+  const button = el('button', { type: 'button', class: 'mi-tool', title: t.settings, 'aria-label': t.settings, popovertarget: 'mi-settings' }, icon('settings'));
   // toggle 은 이미 그린 뒤에 와서 창이 튀어 보인다.
   dialog.addEventListener('beforetoggle', () => {
     const { left, bottom } = button.getBoundingClientRect();
@@ -71,4 +79,4 @@ export function settingsButton(settings: Settings): HTMLElement {
 }
 
 export const helpButton = () =>
-  el('button', { type: 'button', class: 'mi-tool', title: '도움말', 'aria-label': '도움말', onclick: () => void openHelp() }, icon('help'));
+  el('button', { type: 'button', class: 'mi-tool', title: t.help, 'aria-label': t.help, onclick: () => void openHelp() }, icon('help'));

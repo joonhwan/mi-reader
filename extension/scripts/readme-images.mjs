@@ -7,8 +7,8 @@ import { pathToFileURL } from 'node:url';
 
 const OUT = resolve('../docs/images');
 const TEXTS = {
-  ko: { memos: [['3회까지 재시도합니다', '5회로 늘리는 게 어떨까요?'], ['10분 뒤 다시 시도', '점검 시간을 알 수 있나요?']], pick: '멱등 키를 꼭 함께 보냅니다' },
-  en: { memos: [['Retry up to 3 times', 'How about 5?'], ['Retry in 10 minutes', 'Do we know when it ends?']], pick: 'send the idempotency key' },
+  ko: { ui: { note: '메모', save: '저장', copy: '복사', count: '메모 2개' }, memos: [['3회까지 재시도합니다', '5회로 늘리는 게 어떨까요?'], ['10분 뒤 다시 시도', '점검 시간을 알 수 있나요?']], pick: '멱등 키를 꼭 함께 보냅니다' },
+  en: { ui: { note: 'Note', save: 'Save', copy: 'Copy', count: '2 notes' }, memos: [['Retry up to 3 times', 'How about 5?'], ['Retry in 10 minutes', 'Do we know when it ends?']], pick: 'send the idempotency key' },
 };
 
 const temp = mkdtempSync(join(tmpdir(), 'mi-readme-'));
@@ -41,24 +41,26 @@ try {
     await page.waitForTimeout(400); // 테마를 바꾸면 mermaid 그림을 다시 그린다
     await page.screenshot({ path: join(OUT, `${name}.png`), clip: { x: 0, y: 0, width: 1280, height } });
   };
-  for (const [lang, { memos, pick }] of Object.entries(TEXTS)) {
+  const [worker = await context.waitForEvent('serviceworker')] = context.serviceWorkers();
+  for (const [lang, { ui, memos, pick }] of Object.entries(TEXTS)) {
     const repo = join(temp, lang, 'order-service');
     cpSync(join('scripts/sample', lang), repo, { recursive: true });
     mkdirSync(join(repo, '.git'));
     const url = path => pathToFileURL(join(repo, path)).href;
+    await worker.evaluate(language => chrome.storage.local.set({ ui: { language } }), lang);
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(url('docs/payment-retry.md'));
     await page.locator('#mi-article svg').waitFor();
     for (const [text, note] of memos) {
       await select(text);
-      await button('메모').click();
-      await page.getByRole('textbox', { name: '메모' }).fill(note);
-      await button('저장').click();
-      await page.getByRole('textbox', { name: '메모' }).waitFor({ state: 'hidden' });
+      await button(ui.note).click();
+      await page.getByRole('textbox', { name: ui.note }).fill(note);
+      await button(ui.save).click();
+      await page.getByRole('textbox', { name: ui.note }).waitFor({ state: 'hidden' });
     }
-    if (lang === 'ko') await button(`메모 ${memos.length}개`).click(); // 펼친 상태는 기억한다
+    await button(ui.count).click();
     await select(pick);
-    await button('복사').waitFor();
+    await button(ui.copy).waitFor();
     await shoot(`${lang}-light`);
     await page.emulateMedia({ colorScheme: 'dark' });
     await shoot(`${lang}-dark`);

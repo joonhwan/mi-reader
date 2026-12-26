@@ -2,6 +2,7 @@ import { mountAnnotations } from './annotate.ts';
 import { type Doc, buildDoc, freshDoc } from './doc.ts';
 import { FileReadError, readText } from './files.ts';
 import { parseHash } from './hash.ts';
+import { setLanguage, t } from './i18n.ts';
 import { kindOf, opensInTab } from './kinds.ts';
 import { canonicalUrl } from './paths.ts';
 import { loadSettings } from './settings.ts';
@@ -30,9 +31,10 @@ async function start(): Promise<void> {
   const url = canonicalUrl(location.href);
   document.documentElement.classList.toggle('mi-code', kindOf(url) !== 'md');
   const [source, settings] = await Promise.all([readText(url), loadSettings()]);
+  setLanguage(settings.language);
   const layout = createLayout(settings);
   const theme = createTheme(settings.theme, next => void drawDiagrams(app.doc, next));
-  layout.tools.append(theme.button, settingsButton(settings), helpButton());
+  layout.tools.append(theme.button, settingsButton(settings, () => finishMemos()), helpButton());
 
   const holds = new Set<string>();
   const listeners: ((doc: Doc) => void)[] = [];
@@ -104,10 +106,10 @@ async function start(): Promise<void> {
       }
     } catch (error) {
       if (!chrome.runtime?.id) {
-        toast('확장이 갱신됐습니다. 페이지를 새로 고치세요.');
+        toast(t.updated);
         return;
       }
-      if (error instanceof FileReadError) setNotice('파일을 찾을 수 없습니다. 마지막으로 읽은 내용을 보여 줍니다.');
+      if (error instanceof FileReadError) setNotice(t.fileMissing);
       else console.error('[mi-reader]', error);
     }
     setTimeout(poll, POLL_MS);
@@ -130,7 +132,7 @@ async function start(): Promise<void> {
   });
 
   show(app.doc);
-  mountAnnotations(app, layout.main, layout.memos);
+  const finishMemos = mountAnnotations(app, layout.main, layout.memos);
   reveal();
   await drawDiagrams(app.doc, theme.current());
   goToHash();

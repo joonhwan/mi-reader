@@ -8,8 +8,10 @@ html[data-theme] {
   --measure-wide: 42em; --measure-normal: 53.75em; --measure-narrow: 66em; --measure-min: none; --measure: var(--measure-normal);
   --note: #1d5fd1; --tip: #17803d; --important: #7a3fd0; --warning: #9a6700; --caution: #c62828;
   --hl-comment: #6a737d; --hl-keyword: #b3246b; --hl-string: #0b6e4f; --hl-number: #9a5b00; --hl-title: #5b3cc4; --hl-type: #1d5fd1;
+  --label-note: "참고"; --label-tip: "팁"; --label-important: "중요"; --label-warning: "주의"; --label-caution: "경고";
   color-scheme: light;
 }
+html[data-ui="en"] { --label-note: "Note"; --label-tip: "Tip"; --label-important: "Important"; --label-warning: "Warning"; --label-caution: "Caution"; }
 html[data-theme="dark"] {
   --bg: #16181d; --panel: #1c1f26; --text: #dde1e8; --muted: #949cab; --line: #30353f;
   --accent: #7eb0ff; --accent-soft: #24344f; --code: #20242c; --memo: #6b5717; --pending: #2b4a78;
@@ -71,15 +73,15 @@ html.mi-code[data-theme] main { flex: 1 0 auto; }
 #mi-article .mi-task { list-style: none; }
 #mi-article .mi-task input { margin: 0 .4em 0 -1.4em; vertical-align: middle; }
 #mi-article .mi-alert { --kind: var(--note); border-left-color: var(--kind); color: inherit; }
-#mi-article .mi-alert::before { display: block; margin-top: .6em; font-weight: 700; color: var(--kind); content: "참고"; }
+#mi-article .mi-alert::before { display: block; margin-top: .6em; font-weight: 700; color: var(--kind); content: var(--label-note); }
 #mi-article .mi-alert-tip { --kind: var(--tip); }
-#mi-article .mi-alert-tip::before { content: "팁"; }
+#mi-article .mi-alert-tip::before { content: var(--label-tip); }
 #mi-article .mi-alert-important { --kind: var(--important); }
-#mi-article .mi-alert-important::before { content: "중요"; }
+#mi-article .mi-alert-important::before { content: var(--label-important); }
 #mi-article .mi-alert-warning { --kind: var(--warning); }
-#mi-article .mi-alert-warning::before { content: "주의"; }
+#mi-article .mi-alert-warning::before { content: var(--label-warning); }
 #mi-article .mi-alert-caution { --kind: var(--caution); }
-#mi-article .mi-alert-caution::before { content: "경고"; }
+#mi-article .mi-alert-caution::before { content: var(--label-caution); }
 #mi-article .mi-diagram { margin: 1.2em 0; text-align: center; overflow-x: auto; }
 #mi-article .mi-diagram-error { color: var(--caution); font-size: .9em; }
 
@@ -207,8 +209,8 @@ html[data-theme] .mi-explorer li > button {
 .mi-explorer nav li > a { padding-left: 22px; }
 .mi-explorer li > span { display: block; padding: 3px 8px 3px 22px; color: var(--muted); opacity: .55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mi-docs-only .mi-other { display: none; }
-.mi-filter { display: flex; gap: 4px; margin: 0 8px 8px; }
-html[data-theme] .mi-filter button { padding: 1px 8px; border-color: transparent; background: none; color: var(--muted); }
+.mi-filter { display: flex; gap: 2px; margin: 0 4px 8px; }
+html[data-theme] .mi-filter button { padding: 1px 7px; white-space: nowrap; border-color: transparent; background: none; color: var(--muted); }
 html[data-theme] .mi-filter button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 /* 선택하면 뜨는 버튼과 메모 입력창 */

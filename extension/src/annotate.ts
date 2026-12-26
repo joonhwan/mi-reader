@@ -1,6 +1,7 @@
 import { makeAnchor, placeMemos, relocate } from './anchor.ts';
 import { type Doc, freshDoc } from './doc.ts';
 import { FileReadError } from './files.ts';
+import { t } from './i18n.ts';
 import type { App } from './main.ts';
 import { memoStore } from './memos.ts';
 import { refPath } from './paths.ts';
@@ -11,10 +12,8 @@ import { memoAt, renderMarks, renderPanel } from './ui/memo-panel.ts';
 import { closePopup, commitEditor, isEditing, openEditor, openPopup } from './ui/popup.ts';
 import { toast } from './ui/toast.ts';
 
-const MOVED = '문서가 바뀌어 위치를 찾지 못했습니다';
-
-/** 선택한 곳을 복사하고 메모를 다는 기능을 붙인다. */
-export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement): void {
+/** 선택한 곳을 복사하고 메모를 다는 기능을 붙인다. 쓰던 메모를 저장하고 끝나기를 기다리는 함수를 돌려준다. */
+export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement): () => Promise<void> {
   const store = memoStore(app.doc.url);
   const layer = el('div', { class: 'mi-marks' });
   let set: MemoSet = { version: '', memos: [] };
@@ -43,7 +42,7 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
       await navigator.clipboard.writeText(text);
     } catch (error) {
       console.error('[mi-reader]', error);
-      toast('복사하지 못했습니다');
+      toast(t.copyFailed);
       return false;
     }
     toast(message);
@@ -58,10 +57,10 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
   };
   const copyOne = (picked: Place) => guard(async () => {
     const { found } = await locate(picked);
-    if (!found) toast(MOVED);
-    else await write(formatRef(await path(), found.anchor), '복사했습니다');
+    if (!found) toast(t.moved);
+    else await write(formatRef(await path(), found.anchor), t.copied);
     getSelection()?.removeAllRanges();
-  }, '복사하지 못했습니다');
+  }, t.copyFailed);
 
   // --- 메모 ---
   /** 파일이 잠깐 없거나 지워졌으면 마지막으로 읽은 문서를 쓴다. 메모는 파일이 돌아올 때 다시 자리를 찾는다. */
@@ -74,7 +73,7 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
     const done = task();
     saving = Promise.all([saving, done.catch(() => {})]);
     await done;
-  }, '메모를 저장하지 못했습니다')();
+  }, t.saveFailed)();
   function withEditor(at: DOMRect, note: string | null, done: Parameters<typeof openEditor>[2]): void {
     commitEditor(); // 앞서 열린 입력창이 새 입력창의 표시까지 지우지 않게 먼저 마친다
     app.holdRefresh('memo', true);
@@ -122,14 +121,14 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
     } finally {
       copying = false;
     }
-  }, '복사하지 못했습니다');
+  }, t.copyFailed);
   async function copyAndClear(): Promise<void> {
     commitEditor();
     await saving;
     const doc = await latest();
     const copied = place(doc, await store.load());
     if (!copied.memos.length) return; // 목록이 비워진 뒤에 닿은 클릭이 복사한 것을 지우지 않게 한다
-    if (!await write(formatMemos(await path(), copied.memos), `메모 ${copied.memos.length}개를 복사했습니다`)) return;
+    if (!await write(formatMemos(await path(), copied.memos), t.copiedNotes(copied.memos.length))) return;
     undo = copied;
     const ids = new Set(copied.memos.map(memo => memo.id));
     await store.update(stored => ({ ...stored, memos: stored.memos.filter(memo => !ids.has(memo.id)) }));
@@ -144,7 +143,7 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
       const missing = place(doc, cleared).memos.filter(memo => !now.some(other => other.id === memo.id));
       return { version: doc.version, memos: [...missing, ...now] };
     });
-  }, '되돌리지 못했습니다');
+  }, t.undoFailed);
 
   // --- 선택하면 뜨는 버튼 ---
   let pressed = false;
@@ -165,8 +164,8 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
     const at = app.doc.dom.rangesOf(made.span).at(-1)!.getBoundingClientRect();
     offered = true;
     openPopup(at, el('div', { class: 'mi-actions' },
-      el('button', { type: 'button', onclick: copyOne(picked) }, '복사'),
-      el('button', { type: 'button', onclick: () => { offered = false; add(picked, at); } }, '메모'),
+      el('button', { type: 'button', onclick: copyOne(picked) }, t.copy),
+      el('button', { type: 'button', onclick: () => { offered = false; add(picked, at); } }, t.note),
     ));
   }
   const later = () => {
@@ -205,4 +204,8 @@ export function mountAnnotations(app: App, main: HTMLElement, panel: HTMLElement
     set = stored;
     draw();
   });
+  return async () => {
+    commitEditor();
+    await saving;
+  };
 }

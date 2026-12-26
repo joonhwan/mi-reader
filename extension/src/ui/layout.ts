@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import { DEFAULTS, type Settings, saveSettings } from '../settings.ts';
 import { el } from './dom.ts';
 import { icon, setTabIcon, wordmark } from './icons.ts';
@@ -19,7 +20,7 @@ function foldable(aside: HTMLElement, key: 'explorer' | 'side', name: string, wa
   } }, icon(key));
   const set = (open: boolean) => {
     aside.classList.toggle('mi-closed', !open);
-    button.setAttribute('aria-label', `${name} ${open ? '접기' : '펼치기'}`);
+    button.setAttribute('aria-label', open ? t.collapse(name) : t.expand(name));
     button.title = button.getAttribute('aria-label')!;
   };
   const fit = () => {
@@ -51,8 +52,8 @@ function watchReading(): void {
 const MIN_WIDTH = 180;
 /** 본문 쪽 경계에 끌어서 너비를 바꾸는 손잡이를 붙인다. 화살표 키로도 바뀌고, 두 번 누르면 처음 너비로 돌아간다. */
 function resizable(aside: HTMLElement, key: 'explorer' | 'side', name: string, width: number): void {
-  const grip = el('div', { class: 'mi-grip', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': `${name} 너비`,
-    'aria-valuemin': String(MIN_WIDTH), title: '끌어서 너비 조절, 두 번 눌러 처음 너비로' });
+  const grip = el('div', { class: 'mi-grip', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': t.widthOf(name),
+    'aria-valuemin': String(MIN_WIDTH), title: t.resizeHint });
   const outward = key === 'explorer' ? 1 : -1; // 오른쪽 패널은 왼쪽으로 끌어야 넓어진다
   const limit = () => Math.round(innerWidth * (aside.classList.contains('mi-narrow') ? 0.8 : 0.4)); // style.css 의 --mi-max 와 같다
   const show = (next: number) => {
@@ -104,7 +105,7 @@ function showFullOnHover(aside: HTMLElement): void {
   });
 }
 
-const createToc = () => el('nav', { class: 'mi-toc', 'aria-label': '목차' });
+const createToc = () => el('nav', { class: 'mi-toc', 'aria-label': t.outline });
 /** 로고와 이름, 그리고 테마, 설정, 도움말 버튼이 들어갈 자리 */
 function createHead(tools: HTMLElement): HTMLElement {
   setTabIcon();
@@ -113,18 +114,18 @@ function createHead(tools: HTMLElement): HTMLElement {
 
 /** 페이지를 탐색기, 본문, 메모와 목차로 나눈다. */
 export function createLayout(settings: Settings): Layout {
-  const explorer = el('nav', { 'aria-label': '폴더 탐색기' });
+  const explorer = el('nav', { 'aria-label': t.fileExplorer });
   const toc = createToc();
-  const memos = el('section', { class: `mi-memos${settings.memos ? ' mi-open' : ''}`, 'aria-label': '메모' });
+  const memos = el('section', { class: `mi-memos${settings.memos ? ' mi-open' : ''}`, 'aria-label': t.note });
   const tools = el('div', { class: 'mi-tools' });
   const main = el('main');
   const head = createHead(tools);
   const left = el('aside', { class: 'mi-panel mi-explorer' }, head, el('div', { class: 'mi-panel-body' }, explorer));
-  head.append(foldable(left, 'explorer', '탐색기', settings.explorer, explorer => void saveSettings({ explorer })));
+  head.append(foldable(left, 'explorer', t.explorer, settings.explorer, explorer => void saveSettings({ explorer })));
   const right = el('aside', { class: 'mi-panel mi-side' }, memos, el('div', { class: 'mi-panel-body' }, toc));
-  right.prepend(foldable(right, 'side', '목차', settings.side, side => void saveSettings({ side })));
-  resizable(left, 'explorer', '탐색기', settings.explorerWidth);
-  resizable(right, 'side', '목차', settings.sideWidth);
+  right.prepend(foldable(right, 'side', t.outline, settings.side, side => void saveSettings({ side })));
+  resizable(left, 'explorer', t.explorer, settings.explorerWidth);
+  resizable(right, 'side', t.outline, settings.sideWidth);
   for (const panel of [left, right]) showFullOnHover(panel);
   watchReading();
   document.body.replaceChildren(left, main, right);
@@ -138,8 +139,8 @@ export function createHelpLayout(settings: Settings): Pick<Layout, 'main' | 'toc
   const main = el('main');
   const head = createHead(tools);
   const left = el('aside', { class: 'mi-panel mi-explorer' }, head, el('div', { class: 'mi-panel-body' }, toc));
-  head.append(foldable(left, 'explorer', '목차', true, () => {}));
-  resizable(left, 'explorer', '목차', settings.explorerWidth);
+  head.append(foldable(left, 'explorer', t.outline, true, () => {}));
+  resizable(left, 'explorer', t.outline, settings.explorerWidth);
   showFullOnHover(left);
   watchReading();
   document.body.replaceChildren(left, main);

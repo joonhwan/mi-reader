@@ -25,7 +25,7 @@ export const test = base.extend<Fixtures, { ext: BrowserContext }>({
     const profile = mkdtempSync(join(tmpdir(), 'mi-profile-'));
     const dist = resolve('dist');
     const context = await chromium.launchPersistentContext(profile, {
-      channel: 'chromium', args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
+      channel: 'chromium', locale: 'ko-KR', args: ['--lang=ko', `--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
     });
     await use(context);
     await context.close();

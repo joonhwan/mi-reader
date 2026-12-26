@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 import type { Anchor, Memo } from './types.ts';
 
 const QUOTE_MAX = 40;
@@ -10,7 +11,7 @@ function shorten(quote: string): string {
 /** `docs/design.md:42 (§3.2 재시도 정책) "3회까지 재시도한다"` */
 export function formatRef(path: string, { quote, section, lines: [first, last] }: Anchor, lost = false): string {
   const text = `"${shorten(quote)}"`;
-  if (lost) return `${path} (위치를 잃음, 전에는 ${first}번째 줄) ${text}`;
+  if (lost) return `${path} (${t.lostRef(first)}) ${text}`;
   const line = first === last ? `${first}` : `${first}-${last}`;
   return `${path}:${line} ${section === null ? '' : `(§${section}) `}${text}`;
 }

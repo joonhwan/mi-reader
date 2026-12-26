@@ -1,4 +1,5 @@
 import type { Doc } from '../doc.ts';
+import { t } from '../i18n.ts';
 import { saveSettings } from '../settings.ts';
 import type { Memo } from '../types.ts';
 import { el } from './dom.ts';
@@ -8,7 +9,7 @@ export type PanelActions = { open(memo: Memo, from: HTMLElement): void; copyAll(
 /** 목차 위의 메모 줄. 개수를 누르면 목록을 펼친다. 펼친 상태는 section 의 mi-open 이다. memos 는 정렬돼 있어야 한다. */
 export function renderPanel(section: HTMLElement, memos: Memo[], { open, copyAll, undo }: PanelActions): void {
   const items = memos.map((memo, i) => {
-    const lost = memo.span ? [] : [el('strong', { class: 'mi-lost' }, '위치를 잃음')];
+    const lost = memo.span ? [] : [el('strong', { class: 'mi-lost' }, t.lost)];
     const button = el('button', { type: 'button', onclick: () => open(memo, button) },
       el('span', { class: 'mi-number' }, String(i + 1)), ...lost, el('q', {}, memo.anchor.quote), el('span', { class: 'mi-note' }, memo.note));
     return el('li', {}, button);
@@ -17,13 +18,13 @@ export function renderPanel(section: HTMLElement, memos: Memo[], { open, copyAll
     const open = section.classList.toggle('mi-open');
     count.setAttribute('aria-expanded', String(open));
     void saveSettings({ memos: open });
-  } }, `메모 ${memos.length}개`);
+  } }, t.noteCount(memos.length));
   count.setAttribute('aria-expanded', String(section.classList.contains('mi-open')));
   section.replaceChildren(
     el('div', { class: 'mi-memo-head' }, count,
-      ...(undo ? [el('button', { type: 'button', onclick: undo }, '되돌리기')] : []),
-      ...(memos.length ? [el('button', { type: 'button', class: 'mi-primary', onclick: copyAll }, '모두 복사')] : [])),
-    memos.length ? el('ol', {}, ...items) : el('p', {}, '본문을 선택하고 메모를 누르면 여기에 모입니다.'),
+      ...(undo ? [el('button', { type: 'button', onclick: undo }, t.undo)] : []),
+      ...(memos.length ? [el('button', { type: 'button', class: 'mi-primary', onclick: copyAll }, t.copyAll)] : [])),
+    memos.length ? el('ol', {}, ...items) : el('p', {}, t.noNotes),
   );
 }
 
@@ -40,7 +41,7 @@ export function renderMarks(layer: HTMLElement, doc: Doc, memos: Memo[], open: P
     const spot = `${Math.round(end.right)},${Math.round(end.top)}`;
     const nth = taken.get(spot) ?? 0; // 같은 자리에서 끝나는 메모는 옆으로 늘어놓는다
     taken.set(spot, nth + 1);
-    const badge = el('button', { type: 'button', class: 'mi-badge', 'aria-label': `메모 ${i + 1}`, title: memo.note, onclick: () => open(memo, badge) }, String(i + 1));
+    const badge = el('button', { type: 'button', class: 'mi-badge', 'aria-label': t.noteNumber(i + 1), title: memo.note, onclick: () => open(memo, badge) }, String(i + 1));
     badge.style.left = `${end.right - base.left + nth * 20}px`;
     badge.style.top = `${end.top - base.top - 8}px`;
     return [badge];

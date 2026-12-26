@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import type { Heading } from '../types.ts';
 import { el } from './dom.ts';
 
@@ -5,7 +6,7 @@ import { el } from './dom.ts';
 export function renderToc(nav: HTMLElement, article: HTMLElement, headings: Heading[]): void {
   const top = Math.min(...headings.map(heading => heading.level));
   nav.replaceChildren(...headings.map(({ level, slug, text }) =>
-    el('a', { href: `#${encodeURIComponent(slug)}`, style: `--depth: ${level - top}` }, text || '(제목 없음)')));
+    el('a', { href: `#${encodeURIComponent(slug)}`, style: `--depth: ${level - top}` }, text || t.noTitle)));
   markCurrent(nav, article);
 }
 
