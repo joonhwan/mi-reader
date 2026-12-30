@@ -41,16 +41,11 @@ docs/payment-retry.md:7 (§1. 재시도 정책) "3회까지 재시도합니다"
 
 ## 설치 방법
 
-Windows의 Chrome에서 만들고 시험했습니다. 빌드한 결과가 저장소에 들어 있어서 Node를 설치하지 않아도 됩니다.
+Windows의 Chrome에서 만들고 시험했습니다. Git이나 Node는 없어도 됩니다.
 
-1. 저장소를 내려받습니다.
-
-   ```powershell
-   git clone https://github.com/joonhwan/mi-reader.git
-   ```
-
+1. [최신 릴리스](https://github.com/joonhwan/mi-reader/releases/latest)의 Assets에서 `mi-reader-<버전>.zip`을 받아 풉니다. Chrome이 이 폴더를 계속 읽으므로, `D:\tools`처럼 지우지 않을 곳에 풀어 주세요. `Source code`는 받지 않아도 됩니다.
 2. Chrome 주소창에 `chrome://extensions`를 입력하고, 오른쪽 위의 **개발자 모드**를 켭니다.
-3. **압축해제된 확장 프로그램을 로드합니다**를 누르고, 내려받은 폴더 안의 `extension/dist`를 고릅니다.
+3. **압축해제된 확장 프로그램을 로드합니다**를 누르고, 압축을 푼 `mi-reader` 폴더 안의 `extension`을 고릅니다.
 4. mi-reader의 **세부정보**에서 **파일 URL에 대한 액세스 허용**을 켭니다.
 
 > [!IMPORTANT]
@@ -60,10 +55,10 @@ Windows의 Chrome에서 만들고 시험했습니다. 빌드한 결과가 저장
 
 ### 터미널에서 바로 열기
 
-PowerShell 프로필에 아래 함수를 넣어 두면 터미널에서 문서를 바로 열 수 있습니다. `notepad $PROFILE`로 프로필을 열고, 경로는 내려받은 위치로 바꿔 주세요.
+PowerShell 프로필에 아래 함수를 넣어 두면 터미널에서 문서를 바로 열 수 있습니다. `notepad $PROFILE`로 프로필을 열고, 경로는 압축을 푼 위치로 바꿔 주세요.
 
 ```powershell
-function mread { & "D:\tools\mi-reader\skill\mi-reader\open.ps1" @args }
+function mread { & "D:\tools\mi-reader\skill\open.ps1" @args }
 ```
 
 터미널을 새로 열면 이렇게 쓸 수 있어요.
@@ -76,17 +71,17 @@ mread report.html          # html은 Chrome이 그대로 보여 줍니다
 
 ### Claude Code와 함께 쓰기 (선택)
 
-저장소 폴더에서 아래 명령으로 스킬을 연결합니다.
+압축을 푼 `mi-reader` 폴더에서 아래 명령으로 스킬을 연결합니다.
 
 ```powershell
-New-Item -ItemType Junction -Path "$HOME\.claude\skills\mi-reader" -Target "$PWD\skill\mi-reader"
+New-Item -ItemType Junction -Path "$HOME\.claude\skills\mi-reader" -Target "$PWD\skill"
 ```
 
 그러면 Claude Code에게 "계획서 보여줘"라고만 해도 문서가 Chrome에 열립니다. 복사한 위치나 메모를 붙여 넣으면 Claude가 그 자리를 찾아 읽고요.
 
 ### 새 버전으로 바꾸기
 
-`git pull`을 한 다음 `chrome://extensions`에서 mi-reader의 새로 고침 버튼을 누릅니다. 열어 둔 문서도 새로 고쳐 주세요.
+새 zip을 풀어 예전과 **같은 자리**의 `mi-reader` 폴더를 바꾼 다음, `chrome://extensions`에서 mi-reader의 새로 고침 버튼을 누릅니다. 열어 둔 문서도 새로 고쳐 주세요. 폴더 자리가 달라지면 메모와 설정이 사라집니다.
 
 ## 사용법
 
@@ -139,7 +134,7 @@ just build    # 빌드해서 extension/dist에 넣기
 just test     # 전체 시험
 ```
 
-코드를 고친 다음에는 `just build`를 돌리고, `chrome://extensions`에서 새로 고침을 누르면 바로 확인할 수 있습니다.
+코드를 고친 다음에는 `just build`를 돌리고, `chrome://extensions`에서 새로 고침을 누르면 바로 확인할 수 있습니다. Chrome에는 저장소의 `extension/dist`를 올려 둡니다.
 
 | 명령 | 하는 일 |
 |---|---|
@@ -149,13 +144,17 @@ just test     # 전체 시험
 | `just corpus D:/docs` | 실제 문서가 든 폴더로 줄 번호가 맞는지 확인합니다 |
 | `just readme-images` | 이 문서의 로고와 화면을 다시 찍습니다 |
 | `just version 0.2.0` | 버전을 올리고 빌드합니다 |
-| `just release` | 전체 시험을 통과하면 동료에게 줄 zip을 만듭니다 |
+| `just release` | 전체 시험을 통과하면 배포할 zip을 만듭니다 |
 
-### 동료에게 나눠 주기
+### 릴리스하기
 
-1. `just version 0.2.0`으로 버전을 올리고 커밋합니다.
+1. `just version 0.2.0`으로 버전을 올리고, 커밋해서 push합니다.
 2. `just release`를 돌립니다. 커밋하지 않은 변경이 있으면 멈추고 알려 줍니다.
-3. `release/`에 생긴 zip을 보냅니다. 확장, 스킬, 설치 안내가 모두 들어 있어서 받는 사람은 Git이나 Node가 없어도 됩니다.
+3. `release/`에 생긴 zip을 GitHub 릴리스에 올립니다. 확장, 스킬, 설치 안내가 모두 들어 있습니다.
+
+   ```powershell
+   gh release create v0.2.0 release/mi-reader-0.2.0.zip --target main --title "mi-reader 0.2.0" --generate-notes
+   ```
 
 ### 더 읽을거리
 

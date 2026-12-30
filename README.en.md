@@ -41,16 +41,11 @@ That says exactly which passage you mean, without pasting the whole paragraph. P
 
 ## Installation
 
-mi-reader is built and tested with Chrome on Windows. The built extension is included in the repository, so you don't need Node.
+mi-reader is built and tested with Chrome on Windows. You don't need Git or Node.
 
-1. Clone the repository.
-
-   ```powershell
-   git clone https://github.com/joonhwan/mi-reader.git
-   ```
-
+1. Download `mi-reader-<version>.zip` from the Assets of the [latest release](https://github.com/joonhwan/mi-reader/releases/latest) and extract it. Chrome keeps reading from this folder, so put it somewhere permanent, such as `D:\tools`. You don't need the `Source code` files.
 2. Go to `chrome://extensions` in Chrome and turn on **Developer mode** in the top right corner.
-3. Click **Load unpacked** and choose the `extension/dist` folder inside the repository.
+3. Click **Load unpacked** and choose the `extension` folder inside the extracted `mi-reader` folder.
 4. Open **Details** for mi-reader and turn on **Allow access to file URLs**.
 
 > [!IMPORTANT]
@@ -60,10 +55,10 @@ Now drag a Markdown file into a Chrome window. If it looks like the screenshots 
 
 ### Open files from the terminal
 
-Add this function to your PowerShell profile to open documents right from the terminal. Run `notepad $PROFILE` to edit the profile, and change the path to wherever you cloned the repository.
+Add this function to your PowerShell profile to open documents right from the terminal. Run `notepad $PROFILE` to edit the profile, and change the path to wherever you extracted the zip.
 
 ```powershell
-function mread { & "D:\tools\mi-reader\skill\mi-reader\open.ps1" @args }
+function mread { & "D:\tools\mi-reader\skill\open.ps1" @args }
 ```
 
 Open a new terminal, and then:
@@ -76,17 +71,17 @@ mread report.html          # Chrome shows HTML as it is
 
 ### Use it with Claude Code (optional)
 
-Run this in the repository folder to link the skill.
+Run this in the extracted `mi-reader` folder to link the skill.
 
 ```powershell
-New-Item -ItemType Junction -Path "$HOME\.claude\skills\mi-reader" -Target "$PWD\skill\mi-reader"
+New-Item -ItemType Junction -Path "$HOME\.claude\skills\mi-reader" -Target "$PWD\skill"
 ```
 
 Then you can ask Claude Code to "show me the plan" and the document opens in Chrome. Paste a copied location or your notes, and Claude finds the passage and reads it.
 
 ### Updating
 
-Run `git pull`, then click the reload button for mi-reader on `chrome://extensions`. Reload any documents you have open as well.
+Extract the new zip and replace the `mi-reader` folder **in the same place**, then click the reload button for mi-reader on `chrome://extensions`. Reload any documents you have open as well. If the folder moves, your notes and settings are lost.
 
 ## Usage
 
@@ -139,7 +134,7 @@ just build    # build into extension/dist
 just test     # run every test
 ```
 
-After changing the code, run `just build` and click reload on `chrome://extensions` to see the result.
+After changing the code, run `just build` and click reload on `chrome://extensions` to see the result. Load `extension/dist` from the repository into Chrome for this.
 
 | Command | What it does |
 |---|---|
@@ -149,13 +144,17 @@ After changing the code, run `just build` and click reload on `chrome://extensio
 | `just corpus D:/docs` | Checks line numbers against a folder of real documents |
 | `just readme-images` | Regenerates the logo and screenshots on this page |
 | `just version 0.2.0` | Bumps the version and builds |
-| `just release` | Makes a zip for teammates once every test passes |
+| `just release` | Makes the zip to release once every test passes |
 
-### Share it with teammates
+### Release a new version
 
-1. Run `just version 0.2.0` to bump the version, then commit.
+1. Run `just version 0.2.0` to bump the version, then commit and push.
 2. Run `just release`. It stops and tells you if there are uncommitted changes.
-3. Send the zip from `release/`. It contains the extension, the skill, and installation instructions (in Korean), so teammates don't need Git or Node.
+3. Upload the zip from `release/` to a GitHub release. It contains the extension, the skill, and installation instructions (in Korean).
+
+   ```powershell
+   gh release create v0.2.0 release/mi-reader-0.2.0.zip --target main --title "mi-reader 0.2.0" --generate-notes
+   ```
 
 ### Further reading
 
